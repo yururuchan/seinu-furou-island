@@ -130,6 +130,7 @@ canvas{touch-action:none}
 #bagBtn{bottom:118px}
 #act2{left:auto;right:12px;bottom:118px}
 #act3{left:12px;right:auto;bottom:118px;transform:none}
+body.inroom #talk{bottom:172px} 
 #act{max-width:calc(100vw - 24px);box-sizing:border-box}
 }
 
@@ -212,10 +213,10 @@ body.honban #chbtn,body.honban #gpick,body.honban #resagain,body.honban #ricobtn
 </div>
 
 <script>window.__HONBAN = true; window.__WORDS = {"1": ["a9d7739a72c7f69c5bb5859716fe37882fd8645354fecf93f269686edb84b0d4"], "2": ["c3d17a4f576acab18a3262f14de0f3e22a14163aac083509a8385fce7a9af4ab"], "3": ["1fece84353f4a32f2fd5437dbd9abd48acbc061a7889fa1403223da811a252ae"]};</script>
-<script src="shima_moke1.js?v=12032348"></script>
-<script src="shima_moke2.js?v=12032348"></script>
-<script src="shima_e.js?v=12032348"></script>
-<script src="shima_oto.js?v=12032348"></script>
+<script src="shima_moke1.js?v=12040142"></script>
+<script src="shima_moke2.js?v=12040142"></script>
+<script src="shima_e.js?v=12040142"></script>
+<script src="shima_oto.js?v=12040142"></script>
 <script>
 (function () {
   var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
@@ -235,7 +236,7 @@ window.addEventListener('load', function () { window.__pre = Object.keys(window.
 <div id="ricobtn"></div>
 <div id="portpick"></div>
 <div id="ricofx"></div>
-<div id="trial">お金のなる島 お試し版 12/03 23:48</div>
+<div id="trial">お金のなる島 お試し版 12/04 01:42</div>
 <div id="pop"></div>
 <div id="hint">矢印キー / WASD で歩く　Shiftで走る　Mで島全体　スマホは画面をなぞる</div>
 <div id="stick"><b></b></div>
@@ -1552,7 +1553,7 @@ if (PIER) for (let i = pickups.length - 1; i >= 0; i--) { const m = pickups[i].p
 const ricoM = { at: 0, v: "" };
 function ricoMode() { // here いる / gone 帰った / back また現れた / "" まだ来ていない
   if (!(save.rico >= 1) || ricoStale()) return ""; if (save.rico === 1) return "here";
-  if (performance.now() - ricoM.at > 1000 || !ricoM.v) { const n = hNow(), d = hToday(); ricoM.at = performance.now(); ricoM.v = d >= RICO_KOU_FROM && (!save.ricoKou || save.ricoKou === d) ? "kou" : SEMINAR.days.includes(d) && n.getHours() < SEMINAR.hour && d > (save.ricoDay || "") && save.ricoBackDay !== d ? "back" : d === save.ricoDay ? "here" : "gone"; }
+  if (performance.now() - ricoM.at > 1000 || !ricoM.v) { const n = hDayNow(), d = hToday(); ricoM.at = performance.now(); ricoM.v = d >= RICO_KOU_FROM && (!save.ricoKou || save.ricoKou === d) ? "kou" : SEMINAR.days.includes(d) && n.getHours() < SEMINAR.hour - DAY_START && d > (save.ricoDay || "") && save.ricoBackDay !== d ? "back" : d === save.ricoDay ? "here" : "gone"; }
   return ricoM.v;
 }
 const ricoHere = () => HONBAN ? ((m) => m === "here" || (m === "back" && save.ricoBackCall === hToday()) || (m === "kou" && save.visitSeen === hToday()))(ricoMode()) : save.rico >= 1 && portToday() === "rico";
@@ -1879,7 +1880,8 @@ addEventListener("keydown", (e) => { if (carry && e.key.toLowerCase() === "r") r
 const fpBox = new THREE.Box3();
 function footprint(k) { const o = placed[k], y = o.position.y; o.position.y = 0; o.updateMatrixWorld(true); fpBox.setFromObject(o); o.position.y = y; return { hx: (fpBox.max.x - fpBox.min.x) / 2, hz: (fpBox.max.z - fpBox.min.z) / 2, cx: (fpBox.max.x + fpBox.min.x) / 2 - o.position.x, cz: (fpBox.max.z + fpBox.min.z) / 2 - o.position.z }; }
 function clampInRoom(k) {
-  const o = placed[k], f = footprint(k), W = ROOM.x + .45, B = ROOM.back - .45, F = ROOM.front - .75;
+  
+  const o = placed[k], f = footprint(k), W = ROOM.x + .45, B = ROOM.back - .45, F = ROOM.front + .4;
   o.position.x = Math.max(-W + f.hx - f.cx, Math.min(W - f.hx - f.cx, o.position.x));
   o.position.z = Math.max(B + f.hz - f.cz, Math.min(F - f.hz - f.cz, o.position.z));
 }
@@ -1890,8 +1892,15 @@ function furnDepth(x, z) {
     if (ox > 0 && oz > 0) d = Math.max(d, Math.min(ox, oz)); }
   return d;
 }
+const DOOR_HX = 1.1, DOOR_D = 1.3;
+function inDoor(k) {
+  if (kindOf(k) === "rug") return false;
+  const o = placed[k], f = footprint(k);
+  return Math.abs(o.position.x + f.cx) < DOOR_HX + f.hx && o.position.z + f.cz + f.hz > ROOM.front - DOOR_D;
+}
 function canPlace(k) {
   if (kindOf(k) === "rug") return true;
+  if (inDoor(k)) return false;
   const o = placed[k], a = footprint(k), ax = o.position.x + a.cx, az = o.position.z + a.cz;
   for (const j in placed) { if (j === k || kindOf(j) === "rug") continue; const b = footprint(j), p = placed[j]; if (Math.abs(ax - (p.position.x + b.cx)) < a.hx + b.hx - .05 && Math.abs(az - (p.position.z + b.cz)) < a.hz + b.hz - .05) return false; }
   return true;
@@ -1957,6 +1966,7 @@ function putDown(force) {
   const o = placed[carry];
   clampInRoom(carry);
   if (!force && !canPlace(carry)) return;
+  if (inDoor(carry)) { const f = footprint(carry); o.position.z = ROOM.front - DOOR_D - f.hz - f.cz - .01; }
   o.position.y = 0; ghost(o, false);
   saveRoom(carry);
   carry = null;
@@ -2135,7 +2145,10 @@ const hAny = () => [1, 2, 3].some(hGot), hMany = () => false;
 
 const hTestDay = KAKUNIN ? new URLSearchParams(location.search).get("d") : null;
 const hNow = () => { const d = KAKUNIN && save.fake ? new Date(save.fake) : KAKUNIN && hTestDay ? new Date(hTestDay + "T10:00:00") : new Date(); if (KAKUNIN) d.setDate(d.getDate() + (save.shift || 0)); return d; };
-const hToday = () => hNow().toLocaleDateString("sv-SE");
+
+const DAY_START = 5;
+const hDayNow = () => { const d = hNow(); d.setHours(d.getHours() - DAY_START); return d; };
+const hToday = () => hDayNow().toLocaleDateString("sv-SE");
 const H_WELCOME = [
   { text: "ようこそ、せいぬ！<br>ここが今日から、せいぬの島だよ。" },
   { text: "わたしは家具屋さんのゆるる。<br>この島で、いっしょにのんびり暮らそうね。" },
@@ -2309,7 +2322,7 @@ function hChoose() {
 function hMailGoal() { setGoal({ text: "せいぬの家の<b>郵便受け</b>を見てみよう", at: [MAILBOX.x, MAILBOX.z] }); }
 const hY = (text, face) => face ? { face, text } : { text }, hS = (text, face) => face ? { who: SE, face, text } : { who: SE, text };
 const hIn = (a, b) => { const d = hToday(); return d >= a && d <= b; };
-const hYest = () => { const d = hNow(); d.setDate(d.getDate() - 1); return d.toLocaleDateString("sv-SE"); };
+const hYest = () => { const d = hDayNow(); d.setDate(d.getDate() - 1); return d.toLocaleDateString("sv-SE"); };
 function incTick(kind, v) { if (typeof save === "undefined") return; const t = hToday(); if (!save.inc || save.inc.d !== t) { save.incPrev = save.inc; save.inc = { d: t, tree: 0, shell: 0 }; } save.inc[kind] += v; }
 function incYesterday() { const y = hYest(); const z = { tree: 0, shell: 0 }; if (save.inc && save.inc.d === y) return save.inc; if (save.incPrev && save.incPrev.d === y) return save.incPrev; return z; }
 const coinTick = () => {};
@@ -2351,7 +2364,7 @@ const DAILY = {
   "2026-12-14": { ai: "3回目のオプチャライブは、<br><b>あした</b>の21時から！", aiK: "3回目のオプチャライブは、<br><b>明日</b>の21時からです！", y: [hY("副業診断、もうしてみた？<br><b>公式LINE</b>から送れるよ。")], visit: 1 },
   "2026-12-15": { ai: "今日は<b>21時から</b>、オプチャライブだよ！", aiK: "本日は<b>21時から</b>、オプチャライブです！", y: [], visit: 1 },
   "2026-12-16": { y: [hY("昨日のライブは、<b>アーカイブ</b>でも見られるよ。")] },
-  "2026-12-17": { ai: "セミナーまで、<b>あと2日</b>！<br>予約は、公式LINEからできるよ。", aiK: "セミナーまで、<b>あと2日</b>です！<br>ご予約は、公式LINEからどうぞ。", y: [hY("<b>副業診断は今日まで</b>だよ！")], visit: 1 },
+  "2026-12-17": { ai: "セミナーまで、<b>あと2日</b>！<br>予約は、公式LINEからできるよ。", aiK: "セミナーまで、<b>あと2日</b>です！<br>ご予約は、公式LINEからどうぞ。", y: [hY("副業診断、まだの人は<br><b>やってみてね〜</b>！公式LINEから送れるよ。")], visit: 1 },
   "2026-12-18": { ai: "セミナーは、<b>いよいよあした</b>！", aiK: "セミナーは、<b>いよいよ明日</b>です！", y: [hY("せいぬのセミナー、<br><b>めちゃくちゃすごい</b>らしいよ！"), hS("楽しみすぎて、ねむれないかも。")], visit: 1 },
   "2026-12-19": { ai: "今日は<b>21時から、セミナー</b>だよ！", aiK: "本日は<b>21時から、セミナー</b>です！", y: [hY("ついに今日だね！<br>島の木を育ててきた人には、<b>ぜったい役に立つ</b>話だよ。"), hS("ちゃんと、メモ用意しとこ。")] },
   "2026-12-20": { ai: "今日は<b>21時から、セミナー2日目</b>！<br>今日が<b>最後</b>だよ。", aiK: "本日は<b>21時から、セミナー2日目</b>です。<br>今日が<b>最後</b>ですよ。", y: [hY("昨日来られなかった人も、<b>今日がある</b>よ！"), hY("昨日来た人も、もう一度聞くと<br>気づくことがあるかも。")] },
@@ -2380,7 +2393,7 @@ function dailyLines(d, after) {
 
   if (after && out.length && !out[0].who) out.unshift(hY("あ、そうそう！"));
 
-  if (!after && !(out.length && out[0].who)) { const h = hNow().getHours(), A = h < 11 ? "おはよう！" : h < 18 ? "こんにちは！" : "こんばんは！";
+  if (!after && !(out.length && out[0].who)) { const h = hNow().getHours(), A = h >= DAY_START && h < 11 ? "おはよう！" : h < 18 ? "こんにちは！" : "こんばんは！";
     const G = ["今日もあそびにきてくれてありがとう！<br>島の生活は慣れてきた？", "今日もあそびにきてくれてありがとう！<br>木の様子はどう？", "今日もあそびにきてくれてありがとう！<br>島でのんびりしていってね。"];
     out.unshift(hY(A + G[(save.logins || 1) % G.length])); }
   return out;
@@ -3252,7 +3265,7 @@ function frame() {
       let yPushed = null;
       const dh = doorPush(nx, nz), dd = dh && DOORS.find((d) => d.house === dh);
       if (dd && !trans) { enterHouse(dd); block(); }
-      else if (dh === emptyHouse && !save.resident) { if (!emptyMsg) { say("ここには、だれかが<b>引っ越してくる</b>みたい。<br>どんな人が来るのかな？", 3.5, "せいぬ"); emptyMsg = true; } block(); }
+      else if (dh === emptyHouse && !save.resident) { block(); }
       else if ((yPushed = tryYardPush(mx, mz, dt))) { nx = yPushed[0]; nz = yPushed[1]; }
       else if (islandHit(nx, nz)) { if (!islandHit(nx, pz)) nz = pz; else if (!islandHit(px, nz)) nx = px; else block(); }
     } else {
