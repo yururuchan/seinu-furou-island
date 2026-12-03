@@ -154,11 +154,68 @@ body.honban #chbtn,body.honban #gpick,body.honban #resagain,body.honban #ricobtn
 <meta property="og:description" content="せいぬと島で、不労所得の木を育てよう">
 <meta name="description" content="せいぬと島で、不労所得の木を育てよう">
 </head><body>
+<div id="loadmsg" style="position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#9fdcf0;color:#3d6a78;font-family:'Hiragino Maru Gothic ProN',sans-serif;text-align:center;touch-action:manipulation;-webkit-user-select:none;user-select:none">
+<div id="lgScore" style="font-size:15px;font-weight:bold;color:#7a5313;background:#fffdf3;border:3px solid #e8b94a;border-radius:999px;padding:3px 14px">コイン 0</div>
+<canvas id="lgCv" style="image-rendering:pixelated;image-rendering:crisp-edges;display:block"></canvas>
+<div style="font-size:15px;font-weight:bold">タップでジャンプ！コインを集めよう</div>
+<div style="font-size:17px;font-weight:bold">島を読み込み中…</div>
+<div style="font-size:12px">はじめは少し時間がかかるよ。電波のいい場所だと早く開くよ</div>
+<script>
+(function () {
+  /* 読み込みを待つ間のミニゲーム(2026-12-03 ゆるる「タップで遊べるようにして」)。ドット絵のゆるるが走って、タップでジャンプしてコインを取る。島がうつったら #loadmsg ごと消える */
+  var box = document.getElementById("loadmsg"), cv = document.getElementById("lgCv"), sc = document.getElementById("lgScore");
+  var P = 4, W = Math.min(innerWidth - 32, 360), H = 170, G = H - 26;
+  cv.width = W; cv.height = H; var k = cv.getContext("2d");
+  /* 2026-12-03 ゆるる「せいぬのドット絵をもうちょっとかわいくしたい」→ ふちどり・大きい目に白い光・ほっぺ・にっこり口・頭を大きく。「ふさふさの髪の毛は？」→ もこもこの毛先とボリューム */
+  /* 2026-12-03 ゆるる「変だなw ゆるるだとどうなの？」→ 走る子をゆるるに(お団子2つ・茶色の髪・ピンクのTシャツ・クリームのエプロン) */
+  var COL = { O: "#5a3420", H: "#b8744a", h: "#e0a476", S: "#f9dcc0", E: "#5a2e1a", K: "#f6a3ae", m: "#c8606e", W: "#ffffff", P: "#f4a3aa", A: "#f6e8c6", a: "#c99a5e", B: "#e07a8a", Y: "#f5c533", y: "#d79a14", L: "#fff3a8", G: "#6cbf50", g: "#4f9a3a", T: "#a0703a" };
+  var TOP = ["..OOO......OOO..", ".OHhHO....OHhHO.", ".OHHHOOOOOOHHHO.", "..OOHHHHHHHHOO..", ".OHHHhHHHHHHHHO.", "OHHHHHHHHHHHHHHO", "OHHHSSHHHHSSHHHO", "OHHSSSSHHSSSSHHO", "OHSSEWSSSSEWSSHO", "OHSSEESSSSEESSHO", "OHSKKSSSSSSKKSHO", "OHOSSSSmmSSSSOHO", ".OH.OOSSSSOO.HO.", "...OPPaAAaPPO...", "..OPPPaAAaPPPO..", "..OSOAAAAAAOSO..", "....OAAAAAAO...."];
+  var LEG = [["....OAAAAAAO....", "....OSSOOSSO....", "...OSSO..OSSO...", "...OBBO..OBBO..."], ["....OAAAAAAO....", ".....OSSSSO.....", ".....OSSSSO.....", ".....OBBBBO....."]];
+  var SW = TOP[0].length * P, SH = (TOP.length + 4) * P;
+  var COIN = ["..YYYY..", ".YLLYYY.", "YLYYYYyY", "YLYyyYyY", "YYYyyYyY", "YYYYYYyY", ".YYYYyy.", "..yyyy.."];
+  var SPROUT = ["..G.G...", ".GGgGG..", "..GgG...", "...g....", "...g....", ".TTTTT.."];
+  function draw(m, x, y, s) { for (var r = 0; r < m.length; r++) for (var c = 0; c < m[r].length; c++) { var ch = m[r][c]; if (ch === ".") continue; k.fillStyle = COL[ch]; k.fillRect(Math.round(x + c * s), Math.round(y + r * s), s, s); } }
+  var best = 0; try { best = +localStorage.getItem("shima_loadgame_best") || 0; } catch (e) {}
+  var py = 0, vy = 0, coins = 0, objs = [], t0 = performance.now(), last = t0, nextAt = 0, run = 0, bump = 0, dash = [];
+  for (var i = 0; i < 12; i++) dash.push({ x: Math.random() * W, y: G + 6 + Math.random() * 14, w: 4 + Math.random() * 10 });
+  function jump() { if (py === 0) vy = 430; }
+  box.addEventListener("pointerdown", function (e) { e.preventDefault(); jump(); });
+  addEventListener("keydown", function (e) { if (e.key === " " || e.key === "ArrowUp") jump(); });
+  function show() { sc.textContent = "コイン " + coins + (best ? "　さいこう " + best : ""); }
+  show();
+  function step(now) {
+    if (!document.getElementById("loadmsg")) return;
+    var dt = Math.min(.05, (now - last) / 1000); last = now; run += dt;
+    var sp = 150 + Math.min(90, (now - t0) / 1000 * 3);
+    vy -= 1300 * dt; py = Math.max(0, py + vy * dt); if (py === 0 && vy < 0) vy = 0;
+    if (now > nextAt) { var r = Math.random();
+      if (r < .55) objs.push({ t: "c", x: W + 10, y: G - 34 - (Math.random() < .5 ? 0 : 46) });
+      else if (r < .75) { objs.push({ t: "c", x: W + 10, y: G - 34 }); objs.push({ t: "c", x: W + 40, y: G - 34 }); objs.push({ t: "c", x: W + 70, y: G - 34 }); }
+      else objs.push({ t: "s", x: W + 10, y: G - 24 });
+      nextAt = now + 700 + Math.random() * 900; }
+    var sx = 30, sy = G - SH - py;
+    for (var i = objs.length - 1; i >= 0; i--) { var o = objs[i]; o.x -= sp * dt;
+      if (o.t === "c" && !o.got && o.x < sx + SW - 4 && o.x + 24 > sx + 4 && o.y < sy + SH - 4 && o.y + 24 > sy) { o.got = true; coins++; if (coins > best) { best = coins; try { localStorage.setItem("shima_loadgame_best", best); } catch (e) {} } show(); }
+      if (o.t === "s" && !o.hit && o.x < sx + SW - 10 && o.x + 20 > sx + 10 && sy + SH > o.y + 6) { o.hit = true; bump = .5; }
+      if (o.x < -40 || o.got) objs.splice(i, 1); }
+    k.clearRect(0, 0, W, H);
+    k.fillStyle = "#e9d7a8"; k.fillRect(0, G, W, H - G); k.fillStyle = "#c9a96a"; k.fillRect(0, G, W, 3);
+    for (var j = 0; j < dash.length; j++) { var d = dash[j]; d.x -= sp * dt; if (d.x < -20) { d.x = W + Math.random() * 30; d.y = G + 6 + Math.random() * 14; } k.fillRect(Math.round(d.x), Math.round(d.y), Math.round(d.w), 3); }
+    for (var i = 0; i < objs.length; i++) { var o = objs[i]; if (o.t === "c") draw(COIN, o.x, o.y + Math.sin(run * 6 + o.x * .05) * 3, 3); else draw(SPROUT, o.x, o.y, 4); }
+    if (bump > 0) bump -= dt;
+    if (!(bump > 0 && Math.floor(bump * 12) % 2)) { draw(TOP, sx, sy, P); draw(py > 0 ? LEG[1] : LEG[Math.floor(run * 8) % 2], sx, sy + TOP.length * P, P); }
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+})();
+</script>
+</div>
+
 <script>window.__HONBAN = true; window.__WORDS = {"1": ["a9d7739a72c7f69c5bb5859716fe37882fd8645354fecf93f269686edb84b0d4"], "2": ["c3d17a4f576acab18a3262f14de0f3e22a14163aac083509a8385fce7a9af4ab"], "3": ["1fece84353f4a32f2fd5437dbd9abd48acbc061a7889fa1403223da811a252ae"]};</script>
-<script src="shima_moke1.js?v=12031521"></script>
-<script src="shima_moke2.js?v=12031521"></script>
-<script src="shima_e.js?v=12031521"></script>
-<script src="shima_oto.js?v=12031521"></script>
+<script src="shima_moke1.js?v=12032348"></script>
+<script src="shima_moke2.js?v=12032348"></script>
+<script src="shima_e.js?v=12032348"></script>
+<script src="shima_oto.js?v=12032348"></script>
 <script>
 (function () {
   var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
@@ -178,7 +235,7 @@ window.addEventListener('load', function () { window.__pre = Object.keys(window.
 <div id="ricobtn"></div>
 <div id="portpick"></div>
 <div id="ricofx"></div>
-<div id="trial">お金のなる島 お試し版 12/03 15:21</div>
+<div id="trial">お金のなる島 お試し版 12/03 23:48</div>
 <div id="pop"></div>
 <div id="hint">矢印キー / WASD で歩く　Shiftで走る　Mで島全体　スマホは画面をなぞる</div>
 <div id="stick"><b></b></div>
@@ -479,7 +536,7 @@ fitHouse(shopHouse, "house_shop", 3.7, false);
 fitHouse(houses[0], "house_seinu", 3.4, true);
 fitHouse(houses[2], "house_empty", 3.3, true);
 loadProp("palm", 3.0, (m) => { palmCode.forEach((c) => c.visible = false); for (const p of palmSpots) { const c = m.clone(); c.position.set(p.x, groundY(p.x, p.z), p.z); c.rotation.y = p.ry; addOccluder(c, p.x, p.z, .9, 3); c.scale.setScalar(p.s); scene.add(c); } });
-loadProp("bush", .7, (m) => { tuftCode.visible = false; for (const t of tufts) { const c = m.clone(); c.position.set(...t.p); c.rotation.y = t.ry; c.scale.setScalar(.7 + t.s * .5); scene.add(c); addOccluder(c, t.p[0], t.p[2], .55, .9); } });
+loadProp("bush", .7, (m) => { tuftCode.visible = false; for (const t of tufts) { const c = m.clone(); c.position.set(...t.p); c.rotation.y = t.ry / 10 - .3;  c.scale.setScalar(.7 + t.s * .5); scene.add(c); addOccluder(c, t.p[0], t.p[2], .55, .9); } });
 loadProp("tree_round", 2.1, (m) => { treeCode.forEach((c) => c.visible = false); for (const t of trunks) { const c = m.clone(); c.position.set(...t.p); c.rotation.y = rnd() * Math.PI * 2; c.scale.setScalar(t.s / .77); scene.add(c); addOccluder(c, t.p[0], t.p[2], 1.0 * t.s / .77, 2.3 * t.s / .77); } });
 
 addEventListener("keydown", (e) => { if (!HONBAN && e.key.toLowerCase() === "t") { TREE.stage = (TREE.stage + 1) % 4; showTree(true); } });
@@ -1196,9 +1253,9 @@ const VISITORS = [
 
 
   { id: "honon", name: "ほのん", x: 3.7, z: -20.6, h: 1.5, aspect: 338 / 720, glb: "honon", ry: 0, noHit: true, trialOnly: true, talks: [
-    [{ text: "こんにちは、ほのんです！<br><b>幼稚園児と小学生のママ</b>なの。" }, { who: "せいぬ", text: "4日のオプチャライブで、<br>話してた人だ！" }, { text: "見てくれたの？うれしい！" }, { text: "前はね、<b>10個以上の副業</b>に失敗して、<br><b>180万円の赤字</b>だったの。" }, { who: "せいぬ", text: "そんなに！？" }, { text: "いろんな稼ぎ方に、<br><b>目移り</b>してたんだよね。" }, { text: "せいぬスクールに入って分かったのは、<br>自分だけで考えずに、<br><b>添削で見てもらう</b>ことの大切さ。" }, { text: "初めて販売したnoteが、<br><b>3日で85万円、1ヶ月で151万円</b>になったの！" }, { who: "せいぬ", text: "赤字から、そこまで…！" }, { text: "<b>ひとりだったら</b>、<br>絶対にできなかったわ。" }, { text: "いまは<b>noteが本業</b>だよ。<br>ライブの<b>アーカイブ</b>も見てみてね！" }],
+    [{ text: "こんにちは、ほのんです！<br><b>幼稚園児と小学生のママ</b>なの。" }, { who: "せいぬ", text: "4日のオプチャライブで、<br>話してた人だ！" }, { text: "見てくれたの？うれしい！" }, { text: "前はね、<b>10個以上の副業</b>に失敗して、<br><b>180万円の赤字</b>だったの。" }, { who: "せいぬ", text: "そんなに！？" }, { text: "いろんな稼ぎ方に、<br><b>目移り</b>してたんだよね。" }, { text: "だけど、<b>せいぬスクール</b>に入ってからは<br><b>迷いがなくなった</b>" }, { text: "だって、言われたことを<br><b>素直にやっていっただけ</b>で" }, { text: "初めて販売したnoteが、<br><b>3日で85万円、1ヶ月で151万円</b>になったんだもの！" }, { who: "せいぬ", text: "赤字から、そこまで…！" }, { text: "<b>ひとりだったら</b>、<br>絶対にできなかったわ。" }, { text: "いまは<b>noteが本業</b>だよ。<br>どんなことをやっているかも詳しくお話ししたから、<br>ライブの<b>アーカイブ</b>も見てみてね！" }],
 
-    [{ text: "いまはね、<b>恋愛系のnote</b>で、<br>毎月<b>30万円以上</b>の<b>不労所得</b>があるよ〜" }, { who: "せいぬ", text: "寝てても入ってくるってこと！？" }, { text: "そうなの。書いたnoteが、<br>ずっと働いてくれてるんだよね。" }],
+    [{ text: "いまはね、<b>恋愛系のnote</b>で、<br>毎月<b>30万円以上</b>の<b>不労所得</b>があるよ〜" }, { who: "せいぬ", text: "寝てても入ってくるってこと！？" }, { text: "そうなの。書いたnoteが、<br>ずっと働いてくれてるんだよね。" }, { text: "朝起きたら<b>日給1万円</b>！<br>なんて夢みたいなこともあるんだよ" }],
 
     [{ text: "<b>添削で見てもらう</b>と、<br>自分では気づけないことが分かるの。" }, { text: "ひとりで悩んでた時間が、<br>もったいなかったなあ。" }, { who: "せいぬ", text: "見てもらうって、大事なんだね！" }],
 
@@ -1225,26 +1282,26 @@ const VISITORS = [
     [{ text: "<b>19日と20日の21時</b>から、<br>セミナーがありますよね。" }, { text: "<b>正しい知識</b>を学べる場所なので、<br>ぜひ来てくださいね！" }],
   ] },
   { id: "yu", name: "ゆう", x: 3.7, z: -20.6, h: 1.6, aspect: 519 / 700, glb: "yu", ry: 0, noHit: true, trialOnly: true, talks: [
-    [{ text: "ゆうです。<b>料理人</b>をしながら、<br>副業を<b>6年</b>やってました。" }, { who: "せいぬ", text: "15日のオプチャライブで、<br>話してた人だ！" }, { text: "見てくれたんですね！" }, { text: "でも6年間、<br>ほとんど結果が出なかったんです。" }, { text: "教材やスクールに<b>300万円</b>くらい使って…<br>完全に<b>ノウハウコレクター</b>でした。" }, { who: "せいぬ", text: "ええっ" }, { text: "せいぬスクールに入って、<br>初めて<b>note</b>を販売したら…" }, { text: "<b>3日で120万円以上</b>になったんです！" }, { who: "せいぬ", text: "6年がむくわれたね！" }, { text: "<b>6年間ほぼ結果が出なかった僕</b>が、<br>ここまで来られました。" }],
+    [{ text: "ゆうです。<b>料理人</b>をしながら、<br>副業を<b>6年</b>やってました。" }, { who: "せいぬ", text: "15日のオプチャライブで、<br>話してた人だ！" }, { text: "見てくれたんですね！" }, { text: "でも6年間、<br>ほとんど結果が出なかったんです。" }, { text: "教材やスクールに<b>300万円</b>くらい使って…<br>完全に<b>ノウハウコレクター</b>でした。" }, { who: "せいぬ", text: "ええっ" }, { text: "せいぬスクールに入って、<br>初めて<b>note</b>を販売したら…" }, { text: "<b>3日で120万円以上</b>になったんです！" }, { who: "せいぬ", text: "6年がむくわれたね！" }, { text: "<b>6年間ほぼ結果が出なかった僕</b>が、<br>ここまでこれました。" }],
 
     [{ text: "じつは、<b>脱サラ</b>できたんですよ〜！" }, { who: "せいぬ", text: "えっ、すごい！" }, { text: "いまでは<b>毎月100万円</b>を、<br>稼ぎ続けられています。" }, { text: "せいぬスクールには、<br>本当に<b>感謝</b>してるんです。" }, { who: "せいぬ", text: "本当に<b>人生が変わる場所</b>なんだね！" }],
 
-    [{ text: "教材を集めるだけじゃ、<br>なにも変わらなかったんです。" }, { text: "集めるより、<b>手を動かす</b>。<br>それだけでした。" }, { who: "せいぬ", text: "手を動かすって、大事だね！" }],
+    [{ text: "前は<b>何時間も</b>noteを書いても<br>全然稼げなかったんです…" }, { who: "せいぬ", text: "何時間も！？<br>それは大変だったね…" }, { text: "今ならわかります。<br>あのときの僕は、<br><b>種を植える場所</b>を間違えてたんだなって。" }, { text: "<b>正しい場所</b>を知ってる人に教えてもらうだけで、<br><b>0→100万円</b>になるなんて！<br>昔の自分に教えてあげたい…" }],
 
-    [{ text: "<b>19日と20日の21時</b>のセミナー、<br><b>6年前の僕</b>に聞かせたかったです。" }, { who: "せいぬ", text: "ぼくは、ちゃんと聞くよ！" }],
+    [{ text: "<b>19日と20日の21時</b>のセミナー、<br><b>絶対に聞いたほうがいい</b>です！" }, { text: "僕も1年前、仕事終わりに<br>ふと思い出したセミナーに参加して<br>ここまで<b>人生が変わった</b>んです！" }, { who: "せいぬ", text: "<b>運命の日</b>だったんだね！" }, { text: "今、せいぬスクールの存在を知れてる人は<br><b>超ラッキー</b>だなって、本気で思います！" }],
   ] },
 
-  { id: "oshake", name: "おしゃけ", x: 3.7, z: -20.6, h: 1.4, aspect: 1.1143, glb: "oshake", ry: 0, noHit: true, trialOnly: true, talks: [
+  { id: "oshake", name: "おしゃけちゃん", x: 3.7, z: -20.6, h: 1.4, aspect: 1.1143, glb: "oshake", ry: 0, noHit: true, trialOnly: true, talks: [
     [{ text: "おしゃけだよ〜！<br>せいぬたん、やっほー！" }, { who: "せいぬ", text: "元気だね！" }, { text: "うち、高校を出てすぐ、<br><b>工場で夜勤</b>してたんよ〜" }, { text: "残業も毎日あって、<br>がんばっても手取りは<b>増えんかった</b>。" }, { text: "<b>鬱</b>になって、毎日生きるのが本当に辛くて、<br>仕事もやめたくて仕方なかった。" }, { who: "せいぬ", text: "大変だったね…" }, { text: "でもね、<b>19歳</b>でせいぬスクールに入って、<br><b>月120万円</b>を稼げたの！<br>うれぴーまん！" }, { who: "せいぬ", text: "すごすぎる！" }, { text: "1人やったら、ぜったいやめてたもん。<br>みんながいたから、続けられたんよ。" }, { text: "そこから、<b>うちの人生が始まった</b><br>気がするんよ〜" }],
 
     [{ text: "いまは<b>クライアントワーク</b>も並行して、<br><b>月30万円以上</b>で安定してるんよ〜" }, { text: "<b>ネイル</b>や<b>美容院</b>に、<br>お金を惜しまずにかけられるって、<br>本当に幸せ！" }, { who: "せいぬ", text: "ごほうび、たくさんだね！" }],
 
-    [{ text: "せいぬたんの島、<br>かわいいね〜！" }, { text: "うちも最初は、<br>なんもわからんかったんよ。" }, { text: "でも<b>聞いたら</b>、<br>みんなやさしく教えてくれた！" }, { who: "せいぬ", text: "仲間って、最高だね！" }],
+    [{ text: "せいぬたんの島、<br>かわいいね〜！" }, { text: "うちも最初は、<br>なんもわからんかったんよ。" }, { text: "でも<b>聞いたら</b>、<br>みんなやさしく教えてくれた！" }, { who: "せいぬ", text: "仲間って、最高だね！" }, { text: "<b>いい人ばっか</b>で<br>ほんとに<b>大好き</b>なんよ〜" }],
 
     [{ text: "<b>19日と20日の21時</b>から、<br>セミナーあるんやろ？来てね〜！" }, { text: "うちみたいに、<br><b>人生変わる</b>かもよ〜！" }],
   ] },
   { id: "shinamon", name: "しなもん", x: 3.7, z: -20.6, h: 1.6, aspect: 0.7343, glb: "shinamon", ry: 0, noHit: true, trialOnly: true, talks: [
-    [{ text: "しなもんです。<b>介護の仕事</b>をしながら、<br><b>2人の子どものパパ</b>をしてます。" }, { who: "せいぬ", text: "夜勤もあるんでしょ？" }, { text: "はい。だから、<br>使える時間は少なかったんです。" }, { text: "前にYouTubeをやったこともあるけど、<br>伸びなくて、やめちゃいました。" }, { text: "せいぬスクールに入って、<br>初めてnoteを書いたんです。" }, { text: "それが、<b>販売してすぐに初版完売</b>。<br>最後は<b>32万円</b>になりました。" }, { who: "せいぬ", text: "すぐに完売！？" }, { text: "伸ばせないジャンルって、<br>本当にないんじゃないかなって。" }, { text: "<b>迷っている時間</b>は、本当にもったいない。<br>思い切って、飛び込んでみてください！" }, { text: "あしたの<b>オプチャライブ</b>も、ぜひ。" }],
+    [{ text: "しなもんです。<b>介護の仕事</b>をしながら、<br><b>2人の子どものパパ</b>をしてます。" }, { who: "せいぬ", text: "夜勤もあるんでしょ？" }, { text: "はい。だから、<br>使える時間は少なかったんです。" }, { text: "それでもどうしても<b>育児ジャンル</b>で<br>結果をだしたくて頑張りました" }, { text: "<b>アドバイスをもらった通り</b>に<br>noteを書いてみたら…" }, { text: "<b>販売してすぐに初版完売</b>。<br>最後は<b>32万円</b>になりました。" }, { who: "せいぬ", text: "すぐに完売！？" }, { text: "伸ばせないジャンルって、<br>本当にないんじゃないかなって。" }, { text: "<b>迷っている時間</b>は、本当にもったいない。<br>思い切って、飛び込んでみてください！" }, { text: "あしたの<b>オプチャライブ</b>も、ぜひ。" }],
 
     [{ text: "時間が少なくても、<br>noteなら<b>自分のペース</b>で進められます。" }, { who: "せいぬ", text: "パパでも、夜勤があっても、<br>できるんだね！" }, { text: "はい。だから、<br><b>あきらめないで</b>ほしいんです。" }],
 
@@ -1262,22 +1319,30 @@ const VISITORS = [
     [{ text: "<b>19日と20日の21時</b>から、<br>セミナーもあるんです。" }, { text: "<b>遠回りしないで</b>、<br>ぜひ来てくださいね！" }],
   ] },
   { id: "yossy", name: "よっしー", x: 3.7, z: -20.6, h: 1.45, aspect: 0.9286, glb: "yossy", ry: 0, noHit: true, trialOnly: true, talks: [
-    [{ text: "よっしーやで〜！<br><b>わたしのために</b>集まってくれてありがとう〜！" }, { who: "せいぬ", text: "集まってないけど…" }, { text: "<b>なんやねん</b>！<br>うちな、<b>大阪で1番うるさい</b>って言われてんねん。" }, { text: "まあ、<b>うちが1番おもろい</b>からな！" }, { text: "それより今日な、オプチャライブに<br><b>めっちゃ稼いでる人</b>が来るらしいで！" }, { text: "<b>ゆうさん</b>っていうんやけど、副業6年やって<br><b>まじでセンスなかった</b>らしいねん。" }, { who: "せいぬ", text: "えっ、そうなの？" }, { text: "それが今や、<b>月100万円をきらない</b>らしいで！" }, { text: "…なあなあ、<b>ゆうさん</b>って知ってる？<br>副業6年でまじでセンスなかったのに、<br>今や月100万円をきらないらしいで！" }, { who: "せいぬ", text: "それ、いま聞いたよ…" }, { text: "とにかく、今日<b>21時</b>のオプチャライブは、<br><b>ゆうさんの話</b>を聞きにいかんとな！" }, { text: "まぁ、<b>うちよりおもしろい</b>ってことは、<br>ありえへんけど！" }],
+    [{ text: "よっしーやで〜！<br><b>わたしのために</b>集まってくれてありがとう〜！" }, { who: "せいぬ", text: "集まってないけど…" }, { text: "<b>なんやねん</b>！<br>うちな、<b>大阪で1番うるさい</b>って言われてんねん。" }, { text: "まあ、<b>うちが1番おもろい</b>からな！" }, { text: "それより今日な、オプチャライブに<br><b>めっちゃ稼いでる人</b>が来るらしいで！" }, { text: "<b>ゆうさん</b>っていうんやけど、昔は副業6年やってても<br><b>ぜんっぜん稼げなかった</b>らしいで" }, { text: "<b>まじでセンスない</b>って<br>ゆるるに言われまくってる" }, { who: "せいぬ", text: "えっ、そうなの？" }, { text: "それが今や、<b>月100万円をきらない</b>らしいで！" }, { text: "…なあなあ、<b>ゆうさん</b>って知ってる？<br>副業6年でまじでセンスなかったのに、<br>今や月100万円をきらないらしいで！" }, { who: "せいぬ", text: "それ、いま聞いたよ…" }, { text: "とにかく、今日<b>21時</b>のオプチャライブは、<br><b>ゆうさんの話</b>を聞きにいかんとな！" }, { text: "まぁ、<b>うちよりおもしろい</b>ってことは、<br>ありえへんけど！" }],
 
-    [{ text: "うちな、<b>オフ会</b>に来てくれた人には、<br>必ず話しかけるねん。" }, { text: "うちにいじられたやつらは、<br>みんな<b>幸せそうな顔</b>してる〜" }, { text: "<b>一流の料理人</b>やから、どんな素材も<br><b>おいしく、おもしろく</b>できるねん！" }, { who: "せいぬ", text: "たしかに、楽しそう！" }, { text: "よっしーに会うために、<br><b>オフ会</b>に来てな〜！" }],
+    [{ text: "うちな、<b>オフ会</b>に来てくれた人には、<br>必ず話しかけるねん。" }, { text: "うちにいじられたやつらは、<br>みんな<b>幸せそうな顔</b>しとるからな〜" }, { text: "<b>一流の料理人</b>やから、どんな素材も<br><b>おいしく、おもしろく</b>できるねん！" }, { who: "せいぬ", text: "たしかに、楽しそう！" }, { text: "よっしーに会うために、<br><b>オフ会</b>に来てな〜！" }],
 
     [{ text: "なあなあ、<b>ゆうさん</b>って知ってる？" }, { who: "せいぬ", text: "もう、何回も聞いたよ…" }, { text: "<b>なんやねん</b>！<br>何回聞いてもええ話やろ！" }],
 
     [{ text: "<b>19日と20日の21時</b>のセミナーも、<br><b>うちのために</b>集まってくれるんやろ？" }, { who: "せいぬ", text: "ちがうと思う…" }, { text: "<b>なんやねん</b>！<br>まあ、ええわ。来てな〜！" }],
   ] },
   { id: "asahi", name: "あさひ", x: 3.7, z: -20.6, h: 1.6, aspect: 0.7414, glb: "asahi", ry: 0, noHit: true, trialOnly: true, talks: [
-    [{ text: "あさひです。<b>営業の仕事</b>をしながら、<br><b>0歳の子のパパ</b>をしてます。" }, { who: "せいぬ", text: "<b>0歳児のパパさん</b>って、すごいね！" }, { text: "せっかくだから、この<b>育児の経験</b>を<br>noteにしたくて。" }, { text: "そしたら、<b>2か月で46万7千円</b>に<br>なりました。" }, { who: "せいぬ", text: "すごい！" }, { text: "いまでは<b>AI</b>を使って、<br><b>毎日15分</b>の作業だけで稼いでます。" }, { text: "あしたの<b>セミナー</b>、僕も楽しみです！" }],
+    [{ text: "あさひです。<b>営業の仕事</b>をしながら、<br><b>0歳の子のパパ</b>をしてます。" }, { who: "せいぬ", text: "<b>0歳児のパパさん</b>って、すごいね！" }, { text: "せっかくだから、この<b>育児の経験</b>を<br>noteにしたくて。" }, { text: "そしたら、<b>2か月で46万7千円</b>に<br>なりました。" }, { who: "せいぬ", text: "すごい！" }, { text: "いまでは<b>AI</b>を使って、<br><b>毎日15分</b>の作業だけで稼いでます。" }, { text: "<b>セミナー</b>、僕も楽しみです！" }],
 
     [{ text: "うまくいったのは、それまでに成果を出してた<br><b>スクールの仲間たち</b>のおかげなんです。" }, { text: "仲間たちがやったことを<b>共有</b>してくれるから、<br>僕はそれを<b>AIに投げた</b>だけ。" }],
 
     [{ text: "<b>AI</b>って、むずかしそうに見えるけど、<br>毎日少しずつ使えば慣れますよ。" }, { who: "せいぬ", text: "少しずつなら、できそう！" }],
 
-    [{ text: "パパでも、仕事があっても、<br><b>15分</b>ならなんとかなるんです。" }, { who: "せいぬ", text: "15分なら、ぼくにもできる！" }],
+    [{ text: "パパでも、仕事があっても、<br><b>15分</b>ならなんとかなるんです。" }, { who: "せいぬ", text: "15分なら、ぼくにもできる！" }, { text: "<b>19日と20日の21時</b>から、<br>セミナーがありますよね。" }, { text: "僕もそこから始まったので、<br><b>ぜひ聞いてみてください</b>！" }],
+  ] },
+  
+  { id: "shirohige", name: "しろひげちゃん", x: 3.7, z: -20.6, h: 1.5, aspect: 693 / 700, glb: "shirohige", ry: 0, noHit: true, trialOnly: true, talks: [
+    [{ text: "しろひげです。<b>1歳の娘のママ</b>で、<br>去年まで<b>保育士</b>をしてました。" }, { who: "せいぬ", text: "保育士さんだったんだ！" }, { text: "<b>機械おんち</b>で、パソコンも持ってなくて。<br><b>スマホだけ</b>でやってきたんです。" }, { text: "それでも<b>教わった通り</b>にやったら<br><b>月147万円</b>になりました！" }, { who: "せいぬ", text: "スマホだけで！？すごい！" }, { text: "いまは職場に戻らず、<br><b>SNS一本</b>で生活してます。" }],
+    [{ text: "入ったばかりのころは、<br>みんなと<b>仲良くなれるか不安</b>でした。" }, { text: "でも、実際に会ったら<br>本当に<b>いい人ばかり</b>で" }, { text: "スクールのみんなが頑張ってる姿を見て、<br><b>刺激</b>をもらえるんです。" }, { text: "わたしも<b>たくさん助けられた</b>から、<br>今度は困ってる人を助けたいなって。" }],
+    [{ text: "実は…今は<b>YouTuber</b>として<br>活動もしています" }, { who: "せいぬ", text: "YouTuber！？すごい！！" }, { text: "<b>チャンネル登録</b>よろしくね♪" }, { who: "せいぬ", text: "さすがだ…！" }],  
+    [{ text: "いまは<b>AIに任せられる</b>ようになって、<br>作業の時間もだいぶ減りました。" }, { who: "せいぬ", text: "AIって、そんなに助かるんだ！" }],
+    [{ text: "表面だけじゃなくて、<b>人の心が動く本質</b>を<br>教わったから、これからも稼ぎ続けられると思うんです。" }, { text: "<b>セミナー</b>、わたしも楽しみです！" }],
   ] },
 ];
 const visitors = [];
@@ -1304,7 +1369,18 @@ function visitorTalk(g) {
 }
 let vTarget = null;
 window.__visitor = { visitors, colliders, get vTarget() { return vTarget; }, portToday: () => portToday() };
-const VISIT_ON = Object.fromEntries(Object.entries({ "2026-12-06": "honon", "2026-12-07": "hana", "2026-12-08": "oshake", "2026-12-09": "shinamon", "2026-12-10": "moyashikko", "2026-12-12": "ao", "2026-12-15": "yossy", "2026-12-17": "yu", "2026-12-18": "asahi" }).filter(([, id]) => VISITORS.some((v) => v.id === id)));
+const VISIT_ON = Object.fromEntries(Object.entries({ "2026-12-06": "honon", "2026-12-07": "hana", "2026-12-08": "oshake", "2026-12-09": "shinamon", "2026-12-10": "moyashikko", "2026-12-12": "ao", "2026-12-14": "asahi", "2026-12-15": "yossy", "2026-12-17": "shirohige", "2026-12-18": "yu" }).filter(([, id]) => VISITORS.some((v) => v.id === id)));
+
+const startedLate12 = () => save.startDay ? save.startDay >= "2026-12-12" : (save.stormDoneDay || "") >= "2026-12-13";
+function visitOK(d) {
+  
+  if (save.ricoDay === d || (typeof hRicoDue === "function" && hRicoDue())) return false;
+  if (!startedLate12()) return true; 
+  if (save.aiDay === d || save.conceptDay === d) return false;
+  if (typeof hRicoDue === "function" && hRicoDue()) return false;
+  if (save.stormDoneDay === d && startedLate12()) return false;
+  return true;
+}
 function portWho() { const m = ricoMode(); return ["here", "back", "kou"].includes(m) ? "rico" : (VISIT_ON[hToday()] || null); }
 function portToday() {
   if (HONBAN) { if (ricoHere()) return "rico"; const v = VISIT_ON[hToday()]; return v && save.visitSeen === hToday() ? v : null; }
@@ -1399,7 +1475,7 @@ function ricoTalk() {
         if (rico.drone) { rico.drone(); rico.drone = null; } ricoChime(true); thudSound(); rico.burst = .001;
         const w = document.getElementById("hfade"); w.textContent = ""; w.style.background = "#f3e9ff"; w.style.transition = "opacity .18s"; busy = 2.6; busyAnim = "Idle_11";
         setTimeout(() => { w.style.opacity = 1; }, 700);
-        setTimeout(() => { save.ricoBackDone = true; ricoM.v = ""; store(); w.style.transition = "opacity 1.1s"; w.style.opacity = 0; }, 1050);
+        setTimeout(() => { save.ricoBackDone = true; save.ricoBackDay = hToday(); ricoM.v = ""; store(); w.style.transition = "opacity 1.1s"; w.style.opacity = 0; }, 1050);
         busyDone = () => { rico.talking = false; w.style.background = ""; w.style.transition = ""; talkScene(RICO_VANISH); };
       }); return; }
     else if (ricoMode() === "kou") { setGoal(null); if (!save.ricoKou) { save.ricoKou = hToday(); store(); talkScene(RICO_KOU, end); } else talkScene(RICO_KOU_MORE[(save.ricoKouN = (save.ricoKouN || 0) + 1) % RICO_KOU_MORE.length], end); return; }
@@ -1438,16 +1514,23 @@ const RICO_KOU_MORE = [
 ];
 const RICO_BACK_CALL = [{ text: "せいぬ！<br><b>あの人、また来てる</b>よ。" }];
 function ricoBackLines() {
-  const eve = hToday() === SEMINAR.days[0];
+  
+  const last = hToday() === SEMINAR.days[1], again = last && save.ricoBackDay === SEMINAR.days[0];
+  if (again) return [
+    RS("（<b>今日も、海を見てる</b>…）"), RS("リコさん！"), RR("………………"),
+    RR("<b>今日が、最後よ。</b>"), { ...RS("最後…！？"), face: "seinu_odoroki" },
+    RR("<b>今日も、何かが起きるわ。</b>"), RS("今日の21時…<br>セミナーの、2日目…！"),
+    RR("<b>見届けなさい。</b>"), RS("あの、今日こそ<br>こっちを向いて…"),
+    RR("………………"), { ...RR("………………"), fx: "twitch" }, RS("（<b>また、ちょっと動いた！？</b>）"),
+  ];
   return [
     RS("（<b>また、海を見てる</b>…）"), RS("あ、あの〜〜〜…"), RR("………………"),
     RR("<b>待っていたわ。</b>"), { ...RS("ひいっ！"), face: "seinu_odoroki" },
     RR("また会ったわね。"), RS("もう来ないのかと…"),
-    RR("言ったでしょう。<br><b>この日に、何かが動く</b>と。"),
-    ...(save.ricoCard ? [RS("あの、カードの<br><b>19</b>って…"), RR(eve ? "…<b>今日</b>のことよ。" : "…<b>はじまりの日</b>よ。<br>扉は、まだ開いているわ。"), RS("12月19日…！")] : []),
+    RR("<b>今日は、何かが起きるわ。</b>"), RS("何か…？"),
     RR("あの種は、<br>持っている？"), RS("はい。まだ、<br>植えられないままで…"),
     RR("<b>今日、植える場所が<br>分かるわ。</b>"), RS("今日…<br>21時の、セミナーで…？"),
-    RR("<b>行きなさい。</b>"), RS("あの、最後に<br>こっちを向いて…"),
+    RR(last ? "<b>今日が、最後よ。</b><br>行きなさい。" : "<b>行きなさい。</b>"), RS("あの、最後に<br>こっちを向いて…"),
     RR("………………"), { ...RR("………………"), fx: "twitch" }, RS("（<b>今、ちょっと動いた！？</b>）"),
   ];
 }
@@ -1460,14 +1543,16 @@ const RICO_CARD = [
   { ...RS("何の数字だろう…"), face: "seinu_kangae", keepItem: true },
 ];
 const RICO_TOLD = [{ text: "港の人、もう行っちゃったみたい。" }, { who: "せいぬ", text: "えっ、もう？" }, { text: "<b>何か落としていった</b>みたいだよ。<br>桟橋を見てきてみて！" }];
-const ricoCardThere = () => !!PIER && HONBAN && !save.ricoCard && ricoMode() === "gone" && hToday() <= "2026-12-20";
+
+const lateStart = () => save.startDay ? save.startDay >= "2026-12-11" : (save.stormDoneDay || "") >= "2026-12-12";
+const ricoCardThere = () => false;
 const ricoCardNear = () => ricoCardThere() && Math.hypot(player.position.x - (PIER.x + .42), player.position.z + 20.1) < 1.9;
 const SEMINAR = { days: ["2026-12-19", "2026-12-20"], hour: 21 };
 if (PIER) for (let i = pickups.length - 1; i >= 0; i--) { const m = pickups[i].position; if (onPier(m.x, m.z, .3) || (Math.abs(m.x - PIER.x) < 1.4 && m.z < PIER.z0 + .8)) { scene.remove(pickups[i]); pickups.splice(i, 1); } }
 const ricoM = { at: 0, v: "" };
 function ricoMode() { // here いる / gone 帰った / back また現れた / "" まだ来ていない
   if (!(save.rico >= 1) || ricoStale()) return ""; if (save.rico === 1) return "here";
-  if (performance.now() - ricoM.at > 1000 || !ricoM.v) { const n = hNow(), d = hToday(); ricoM.at = performance.now(); ricoM.v = d >= RICO_KOU_FROM && (!save.ricoKou || save.ricoKou === d) ? "kou" : SEMINAR.days.includes(d) && n.getHours() < SEMINAR.hour && d > (save.ricoDay || "") && !save.ricoBackDone ? "back" : d === save.ricoDay ? "here" : "gone"; }
+  if (performance.now() - ricoM.at > 1000 || !ricoM.v) { const n = hNow(), d = hToday(); ricoM.at = performance.now(); ricoM.v = d >= RICO_KOU_FROM && (!save.ricoKou || save.ricoKou === d) ? "kou" : SEMINAR.days.includes(d) && n.getHours() < SEMINAR.hour && d > (save.ricoDay || "") && save.ricoBackDay !== d ? "back" : d === save.ricoDay ? "here" : "gone"; }
   return ricoM.v;
 }
 const ricoHere = () => HONBAN ? ((m) => m === "here" || (m === "back" && save.ricoBackCall === hToday()) || (m === "kou" && save.visitSeen === hToday()))(ricoMode()) : save.rico >= 1 && portToday() === "rico";
@@ -1767,13 +1852,16 @@ act3El.addEventListener("pointerdown", (e) => { e.stopPropagation(); storeAway()
 let bagOpenAt = 0;
 function openBag() {
 
-  const rows = ITEMS.filter((it) => stock(it.kind) > 0).map((it) => `<div class="row"><span>${it.name} ×${stock(it.kind)}</span>` + (it.out && mode === "home" ? '<span style="color:#9a8a7a;font-size:13px">島に置こう</span>' : `<button data-k="${it.kind}">出す</button>`) + "</div>");
+  const rows = ITEMS.filter((it) => stock(it.kind) > 0).map((it) => `<div class="row"><span>${it.name} ×${stock(it.kind)}</span>` + (it.out && mode === "home" ? '<span style="color:#9a8a7a;font-size:13px">島に置こう</span>' : !it.out && mode === "island" ? '<span style="color:#9a8a7a;font-size:13px">家で置こう</span>' : `<button data-k="${it.kind}">出す</button>`) + "</div>");
   const dRows = mode === "home" ? decorRows() : [];
 
   const tRow = ticketRow();
 
   const sRows = SEEDS.filter((sd) => save.seeds && save.seeds[sd.key] > 0).map((sd) => `<div class="row"><span>${sd.name} ×${save.seeds[sd.key]}</span>` + (mode === "island" ? `<button data-s="${sd.key}">植える</button>` : '<span style="color:#9a8a7a;font-size:13px">島で植えよう</span>') + "</div>");
-  const seedHtml = sRows.length ? '<h3>お花のたね</h3>' + sRows.join("") : "", furnHtml = rows.length ? (sRows.length ? '<h3 style="margin-top:14px">家具</h3>' : "") + rows.join("") : "";
+  
+  const mRow = save.mySeed ? '<div class="row"><span>あなたの種</span>' + (mode === "island" ? '<button data-my="1">植える</button>' : '<span style="color:#9a8a7a;font-size:13px">島で植えよう</span>') + "</div>" : "";
+  if (mRow) sRows.unshift(mRow);
+  const seedHtml = sRows.length ? (mRow ? '<h3>たね</h3>' : '<h3>お花のたね</h3>') + sRows.join("") : "", furnHtml = rows.length ? (sRows.length ? '<h3 style="margin-top:14px">家具</h3>' : "") + rows.join("") : "";
   bagList.innerHTML = tRow + (rows.length || dRows.length || sRows.length ? (mode === "island" ? seedHtml + furnHtml : rows.join("") + (seedHtml ? '<div style="height:14px"></div>' + seedHtml : "")) : (tRow ? "" : '<div class="row">もちものは空っぽ。家具屋さんで買ってこよう</div>'))
     + (dRows.length ? '<h3 style="margin-top:14px">かべ紙・床</h3>' + dRows.join("") : "");
   bagList.scrollTop = 0; bagOpenAt = performance.now();
@@ -1786,7 +1874,7 @@ function takeOut(kind) {
 }
 bagBtn.addEventListener("pointerdown", (e) => { e.stopPropagation(); openBag(); });
 bagEl.addEventListener("pointerdown", (e) => e.stopPropagation());
-onTap(bagEl, (e) => { e.stopPropagation(); if (performance.now() - bagOpenAt < 250) return; if (e.target.dataset && e.target.dataset.t) { bagEl.classList.remove("on"); useTicket(); return; } const k = e.target.dataset && e.target.dataset.k, dk = e.target.dataset && e.target.dataset.d, sk = e.target.dataset && e.target.dataset.s; if (k) takeOut(k); else if (dk) setDecor(dk); else if (sk) plantSeed(sk); else if (e.target.id === "bagClose" || e.target === bagEl) bagEl.classList.remove("on"); });
+onTap(bagEl, (e) => { e.stopPropagation(); if (performance.now() - bagOpenAt < 250) return; if (e.target.dataset && e.target.dataset.t) { bagEl.classList.remove("on"); useTicket(); return; } if (e.target.dataset && e.target.dataset.my) { bagEl.classList.remove("on"); talkScene([{ who: "せいぬ", face: "seinu_kangae", text: "この種は、まだ<br><b>植える場所</b>がわからない…" }, ...(save.concept ? [{ who: "せいぬ", text: "植える場所は、<b>セミナー</b>で<br>見つけるんだったね。" }] : [])]); return; } const k = e.target.dataset && e.target.dataset.k, dk = e.target.dataset && e.target.dataset.d, sk = e.target.dataset && e.target.dataset.s; if (k) takeOut(k); else if (dk) setDecor(dk); else if (sk) plantSeed(sk); else if (e.target.id === "bagClose" || e.target === bagEl) bagEl.classList.remove("on"); });
 addEventListener("keydown", (e) => { if (carry && e.key.toLowerCase() === "r") rotateCarry(); });
 const fpBox = new THREE.Box3();
 function footprint(k) { const o = placed[k], y = o.position.y; o.position.y = 0; o.updateMatrixWorld(true); fpBox.setFromObject(o); o.position.y = y; return { hx: (fpBox.max.x - fpBox.min.x) / 2, hz: (fpBox.max.z - fpBox.min.z) / 2, cx: (fpBox.max.x + fpBox.min.x) / 2 - o.position.x, cz: (fpBox.max.z + fpBox.min.z) / 2 - o.position.z }; }
@@ -1880,6 +1968,8 @@ function updateCarry() {
   o.position.set(player.position.x + Math.sin(th) * d, 0, player.position.z + Math.cos(th) * d);
   clampInRoom(carry); carryOK = canPlace(carry);
 
+  if (kindOf(carry) !== "rug")
+
 
   { const f = footprint(carry), cx = o.position.x + f.cx, cz = o.position.z + f.cz, px = player.position.x, pz = player.position.z;
     const ox = f.hx + .3 - Math.abs(px - cx), oz = f.hz + .3 - Math.abs(pz - cz);
@@ -1909,7 +1999,7 @@ const CHAT = {
 const H_SCHOOL = [
   [{ text: "海の向こうに、<b>すっごく素敵なスクール</b>があるんだって" }, { who: SE, text: "どんなところ？" }, { text: "<b>人生が変わった</b>っていう人が、たくさんいるみたい！" }, { who: SE, text: "へぇ〜とっても気になるなぁ" }, { text: "<b>公式LINE</b>から相談してみて！とっても親身になってお話ししてくれると思うよ！" }],
   [{ text: "そのスクールにはね、ママさんも、会社員さんも、50代のおばあちゃんもいるんだって" }, { who: SE, text: "いろんな人がいるんだね" }, { text: "みんなはじめは<b>ふつうの人</b>だったのに、今ではたくさんの<b>収入の柱</b>を育ててるらしいよ" }, { who: SE, text: "はやくぼくもそうなれるように頑張ろう！" }],
-  [{ text: "うまくいった人が、<b>やり方を全部見せてくれる</b>ってすごいよね！" }, { who: SE, text: "えっ、ひみつにしないの？" }, { text: "しないの。まねしていいよ〜ってみんなで共有してるから、みんなでうまくいくんだって！" }, { who: SE, text: "なんだか楽しそうだなぁ" }],
+  [{ text: "そのスクールでは、うまくいった人が<br><b>やり方を全部見せてくれる</b>んだって！" }, { who: SE, text: "えっ、ひみつにしないの？" }, { text: "しないの。まねしていいよ〜ってみんなで共有してるから、みんなでうまくいくんだって！" }, { who: SE, text: "なんだか楽しそうだなぁ" }],
   [{ text: "今度、そのスクールの人が<b>島に遊びに来る</b>かもしれないよ" }, { who: SE, text: "会ってみたい！" }, { text: "いろんな話を聞いてみてね" }],
 ];
 const H_TALK = [
@@ -2171,7 +2261,7 @@ function hImagine(f) {
 function hNight(f) { const e = document.getElementById("hfade"); e.textContent = "その夜…"; e.style.opacity = 1; busy = 2.6; busyAnim = "Idle_11"; busyDone = () => { e.style.opacity = 0; f(); }; }
 function hNext() {
   if (vn.open || chat.open || busy > 0 || (goal && goal.act) || mode !== "island" || trans) return;
-  if (!save.met) { talkScene(H_WELCOME, () => { save.met = true; store(); hNext(); }); return; }
+  if (!save.met) { talkScene(H_WELCOME, () => { save.met = true; save.startDay = hToday(); store(); hNext(); }); return; }
   if (!hT(0)) { if (save.seed30) hPlant(0, "まん中の空き地に、<b>あんていのたね</b>を植えよう", hNext); else talkScene(H_SEED, hChoose); return; }
   if (!save.can) { talkScene(H_AFTER, () => { save.can = true; store(); hNext(); }); return; }
   if (hT(0).st < 2) { hWater(0, 3); return; }
@@ -2227,14 +2317,16 @@ function hGreet(id) {
 
 
   const up = !!save.aiUp, own = incYesterday(), night = up ? aiNightCoins() : 0, t = own.tree + night, n = own.shell + (up ? 3 : 0), K = id === "karen", sh = n ? `、<br>貝がら <b>${n}つ（${n * 10}コイン）</b>` : "";
-  const hi = { mojya: "おはよ…AIの夢、見てた…", uraemon: "おはよう。<br>こっそり数えておいたよ。", jikai: "おはよう！！<br>今日もやってやるぜーー！！", karen: "おはようございます♪<br>昨日の<b>日報</b>です！", umeno: "おはよう…<br>体重、昨日より増えてた。" }[id] || "おはよう！";
+  const hi = { mojya: "おはよ…AIの夢、見てた…", uraemon: "おはよう。<br>夜のあいだも、島を見ておいたよ。", jikai: "おはよう！！<br>今日もやってやるぜーー！！", karen: "おはようございます♪<br>昨日の<b>日報</b>です！", umeno: "おはよう…<br>体重、昨日より増えてた。" }[id] || "おはよう！";
   const water = { mojya: "水やりも、ちゃんとしといたよ…", uraemon: "水やりも、こっそりしておいたよ", jikai: "水やりも、ばっちりやっといたぜ！", karen: "水やりも、済ませておきました！", umeno: "水やりもしたよ。<br>…おなかすいた。" }[id] || "水やりも、しておいたよ！";
   const appeal = { mojya: "せいぬくんが何もしなくても…<br>ぼくが、<b>ぜんぶ拾っておいた</b>から…", uraemon: "せいぬが寝てる間に、<br><b>こっそりぜんぶ拾っておいた</b>よ", jikai: "せいぬが何もしなくても、<br>オレが<b>ぜんぶ拾っといた</b>ぜ！", karen: "せいぬさんが何もしなくても、<br>私が<b>ぜんぶ拾っておきました</b>！", umeno: "せいぬが何もしなくても、<br>ぼくが<b>拾っておいた</b>よ。…ひとつ、食べそうになった。" }[id] || "せいぬが何もしなくても、<br>ぼくが<b>ぜんぶ拾っておいた</b>よ！";
   const fin = (L) => { if (K) L[L.length - 1] += "<br>今日も頑張りましょう！"; return L; };
-  if (!t && !n) { const came = save.prevOpen === hYest() || save.lastDay === hYest();
-    const z = came ? (K ? "昨日は、コインを拾っていなかったようです。<br>木の下に、たまっていますよ！" : "昨日は、コインを拾ってなかったみたい。<br>木の下に、たまってるよ！")
-      : (K ? "昨日は、島にいらっしゃらなかったようです。<br>木は、ちゃんと元気ですよ！" : "昨日は、島に来られなかったみたい。<br>木は、ちゃんと元気だよ！");
-    return fin([hi, z, water]); }
+  
+  const came = save.prevOpen === hYest() || save.lastDay === hYest(), job = up ? "水やりもコイン拾いも" : "水やりは";
+  const absent = { mojya: `昨日は、来てなかったみたいだけど…<br>${job}、ぼくがしといたよ…`, uraemon: `昨日は、来てなかったみたいだけど、<br>${job}ぼくが<b>こっそりやっておいた</b>よ`, jikai: `昨日は来てなかったみたいだけど、<br>${job}オレが<b>ばっちりやっといた</b>ぜ！`, karen: `昨日は、いらっしゃらなかったようですが、<br>${job}私が<b>済ませておきました</b>！`, umeno: `昨日は、来てなかったみたいだけど、<br>${job}ぼくがやっておいたよ。…おなかすいた。` }[id] || `昨日は、来てなかったみたいだけど、<br>${job}ぼくがやっておいたよ！`;
+  if (!t && !n) {
+    if (!came) return fin([hi, absent, K ? "コインは、木の下にたまっていますよ！" : "コインは、木の下にたまってるよ！"]);
+    return fin([hi, K ? "昨日は、コインを拾っていなかったようです。<br>木の下に、たまっていますよ！" : "昨日は、コインを拾ってなかったみたい。<br>木の下に、たまってるよ！", water]); }
   const rep = {
     mojya: `昨日の収入は…<br>お金のなる木から <b>${t}コイン</b>${sh}だったよ`,
     uraemon: `昨日の収入は、お金のなる木から<br><b>36コイン</b>……間違えた、<b>${t}コイン</b>${sh}だった`,
@@ -2242,23 +2334,24 @@ function hGreet(id) {
     karen: `お金のなる木から <b>${t}コイン</b>${sh}でした！`,
     umeno: `でも、収入も増えてたよ！<br>お金のなる木から <b>${t}コイン</b>${sh}`,
   }[id] || `昨日の収入は、お金のなる木から <b>${t}コイン</b>${sh}だよ`;
+  if (!came) return fin([hi, rep, absent]);
   return fin(up ? (own.tree || own.shell ? [hi, rep] : [hi, rep, appeal]) : [hi, rep, water]);
 }
 const aiNightCoins = () => hAliveTrees().length * 100;
 const DAILY = {
-  "2026-12-05": { y: [hY("昨日のオプチャライブ、見てくれた？"), hS("見逃しちゃった人は？"), hY("<b>アーカイブ</b>で見られるよ！<br>ワークを公式LINEに送ると、<b>プレゼント</b>ももらえるの。")], visit: 1 },
-  "2026-12-06": { w: 1, yDone: [hY("ワーク、送ってくれてありがとう！<br>次のオプチャライブも、楽しみだね。")], y: [hY("ワーク、もう送った？"), hS("まだだった…！"), hY("アーカイブを見てからでも、<b>間に合う</b>よ。<br>送ると、プレゼントがもらえるからね！")], visit: 1 },
+  "2026-12-05": { y: [hY("昨日のオプチャライブ、見てくれた？"), hS("見逃しちゃった人は？"), hY("<b>アーカイブ</b>で見られるよ！")], visit: 1 },
+  "2026-12-06": { y: [], visit: 1 },
   "2026-12-07": { y: [hY("次のオプチャライブは、<br><b>12月10日の21時</b>から！"), hS("<b>あと3日</b>だね！"), hY("楽しみだね〜。")], visit: 1 },
   "2026-12-08": { y: [hY("オプチャライブまで、<b>あと2日</b>！"), hS("何の話をするのかな？"), hY("ふふ、当日のお楽しみ！")], visit: 1 },
   "2026-12-09": { y: [hY("オプチャライブ、いよいよ<b>あした</b>だよ！"), hS("21時からだよね。わくわくする！")], visit: 1 },
-  "2026-12-10": { y: [hY("今日は<b>21時から</b>、オプチャライブ！"), hS("早めにごはん食べとかなきゃ。"), hY("ワークも、忘れずにね！")], visit: 1 },
-  "2026-12-11": { y: [hY("昨日のライブ、<b>アーカイブ</b>でも見られるよ。<br>ワークも送ってみてね！")] },
-  "2026-12-12": { ai: "それと、<b>セミナーの予約</b>が始まったよ！<br>12月19日と20日の、21時から。", aiK: "それと、<b>セミナーの予約</b>が始まりました！<br>12月19日と20日の、21時からです。", w: 2, yDone: [], y: [hY("ワーク、もう送った？<br>送ると、<b>プレゼント</b>がもらえるよ！")], visit: 1 },
+  "2026-12-10": { vy: 1, y: [hY("今日は<b>21時から</b>、オプチャライブ！"), hS("早めにごはん食べとかなきゃ。")], visit: 1 },
+  "2026-12-11": { y: [hY("昨日のライブ、<b>アーカイブ</b>でも見られるよ。")] },
+  "2026-12-12": { ai: "それと、<b>セミナーの予約</b>が始まったよ！<br>12月19日と20日の、21時から。", aiK: "それと、<b>セミナーの予約</b>が始まりました！<br>12月19日と20日の、21時からです。", y: [], visit: 1 },
   "2026-12-13": { ai: "セミナーの予約、<b>受付中</b>だよ。<br>3回目のオプチャライブまでは、<b>あと2日</b>！", aiK: "セミナーの予約、<b>受付中</b>です。<br>3回目のオプチャライブまでは、<b>あと2日</b>です！", y: [hY("公式LINEで、<b>副業診断</b>もやってるんだって。<br>自分に合う副業が分かるかも！")], visit: 1 },
   "2026-12-14": { ai: "3回目のオプチャライブは、<br><b>あした</b>の21時から！", aiK: "3回目のオプチャライブは、<br><b>明日</b>の21時からです！", y: [hY("副業診断、もうしてみた？<br><b>公式LINE</b>から送れるよ。")], visit: 1 },
-  "2026-12-15": { ai: "今日は<b>21時から</b>、オプチャライブだよ！", aiK: "本日は<b>21時から</b>、オプチャライブです！", y: [hY("ワークも、忘れずにね！楽しみ〜！")], visit: 1 },
-  "2026-12-16": { y: [hY("昨日のライブは、<b>アーカイブ</b>でも見られるよ。<br>ワークも送ってみてね！")] },
-  "2026-12-17": { ai: "セミナーまで、<b>あと2日</b>！<br>予約は、公式LINEからできるよ。", aiK: "セミナーまで、<b>あと2日</b>です！<br>ご予約は、公式LINEからどうぞ。", w: 3, yDone: [hY("<b>副業診断は今日まで</b>だよ！")], y: [hY("ワーク、送ってくれた？<br>それと、<b>副業診断は今日まで</b>だよ！")], visit: 1 },
+  "2026-12-15": { ai: "今日は<b>21時から</b>、オプチャライブだよ！", aiK: "本日は<b>21時から</b>、オプチャライブです！", y: [], visit: 1 },
+  "2026-12-16": { y: [hY("昨日のライブは、<b>アーカイブ</b>でも見られるよ。")] },
+  "2026-12-17": { ai: "セミナーまで、<b>あと2日</b>！<br>予約は、公式LINEからできるよ。", aiK: "セミナーまで、<b>あと2日</b>です！<br>ご予約は、公式LINEからどうぞ。", y: [hY("<b>副業診断は今日まで</b>だよ！")], visit: 1 },
   "2026-12-18": { ai: "セミナーは、<b>いよいよあした</b>！", aiK: "セミナーは、<b>いよいよ明日</b>です！", y: [hY("せいぬのセミナー、<br><b>めちゃくちゃすごい</b>らしいよ！"), hS("楽しみすぎて、ねむれないかも。")], visit: 1 },
   "2026-12-19": { ai: "今日は<b>21時から、セミナー</b>だよ！", aiK: "本日は<b>21時から、セミナー</b>です！", y: [hY("ついに今日だね！<br>島の木を育ててきた人には、<b>ぜったい役に立つ</b>話だよ。"), hS("ちゃんと、メモ用意しとこ。")] },
   "2026-12-20": { ai: "今日は<b>21時から、セミナー2日目</b>！<br>今日が<b>最後</b>だよ。", aiK: "本日は<b>21時から、セミナー2日目</b>です。<br>今日が<b>最後</b>ですよ。", y: [hY("昨日来られなかった人も、<b>今日がある</b>よ！"), hY("昨日来た人も、もう一度聞くと<br>気づくことがあるかも。")] },
@@ -2275,14 +2368,21 @@ function dailyLines(d, after) {
   if (id && save.aiDone && save.aiDay !== d && save.conceptDay !== d) { const nm = RESIDENTS[id];
     for (const tx of hGreet(id)) out.push({ who: nm, face: id, text: tx });
     if (e && e.ai) out.push({ who: nm, face: id, text: id === "karen" ? e.aiK : e.ai }); }
-  else if (e && e.ai) out.push(hY(e.ai.replace(/^それと、/, "")));
-  if (e) out.push(...(e.w && hGot(e.w) && e.yDone ? e.yDone : e.y));
-  if (e && e.visit && typeof portWho === "function" && portWho() && PIER) out.push(hY("あ、桟橋に<b>だれか来てる</b>みたい！"));
+  else if (e && e.ai && !(save.conceptDay === d && ["2026-12-19", "2026-12-20"].includes(d))) out.push(hY(e.ai.replace(/^それと、/, "")));
+  
+  const byVisitor = e && e.vy && e.visit && typeof portWho === "function" && portWho() && PIER && visitOK(d);
+  
+  const semDone = save.conceptDay === d && ["2026-12-19", "2026-12-20"].includes(d);
+  if (e && !byVisitor && !semDone) out.push(...(e.w && hGot(e.w) && e.yDone ? e.yDone : e.y));
+  if (e && e.visit && typeof portWho === "function" && portWho() && PIER && visitOK(d)) out.push(hY("あ、桟橋に<b>だれか来てる</b>みたい！"));
 
   if (typeof ricoCardThere === "function" && ricoCardThere() && !save.ricoTold) out.push(hY("そういえば、桟橋に<br><b>忘れ物</b>があるみたいだよ。見てきてみて！"));
 
   if (after && out.length && !out[0].who) out.unshift(hY("あ、そうそう！"));
-  if (!out.length) { const G = [hY("おはよう、せいぬ！<br>今日も来てくれて、うれしいな。"), hY("いらっしゃい！<br>今日も、島をのんびり楽しんでね。"), hY("あ、せいぬ！<br>今日もいい天気だよ〜。")]; out.push(G[(save.logins || 1) % G.length]); }
+
+  if (!after && !(out.length && out[0].who)) { const h = hNow().getHours(), A = h < 11 ? "おはよう！" : h < 18 ? "こんにちは！" : "こんばんは！";
+    const G = ["今日もあそびにきてくれてありがとう！<br>島の生活は慣れてきた？", "今日もあそびにきてくれてありがとう！<br>木の様子はどう？", "今日もあそびにきてくれてありがとう！<br>島でのんびりしていってね。"];
+    out.unshift(hY(A + G[(save.logins || 1) % G.length])); }
   return out;
 }
 function hDaily(after) {
@@ -2291,52 +2391,51 @@ function hDaily(after) {
   const L = dailyLines(d, after); save.dailyDay = d; store(); if (!L.length) return;
 
   if (save.resident && save.aiDone && save.aiDay !== d) { if (save.aiUp) addCoins(aiNightCoins() + 30); else hAIShower(2, 50); }
-  const e = DAILY[d], vis = !!(e && e.visit && PIER && portWho()); const lost = ricoCardThere() && !save.ricoTold; talkScene(L, () => { if (vis) { save.visitSeen = d; ricoM.v = ""; store(); }
+  const e = DAILY[d], vis = !!(e && e.visit && PIER && portWho() && visitOK(d)); const lost = ricoCardThere() && !save.ricoTold; talkScene(L, () => { if (vis) { save.visitSeen = d; ricoM.v = ""; store(); }
     if (lost) { save.ricoTold = true; store(); setGoal({ text: "桟橋の<b>忘れ物</b>を見に行ってみよう", at: [PIER.x, PIER.z0 - 1], until: 20 }); } if (hRicoDue()) { ricoCall(); return; } if (ricoBackDue()) { ricoBackCall(); return; } if (hRightDue()) { setGoal({ text: "もちものの<b>見てもらう券</b>を使ってみよう", until: 20 }); return; } if (e && e.visit && PIER && portToday()) setGoal({ text: "桟橋に<b>行ってみよう</b>", at: [PIER.x, PIER.z0 - 1], until: 15 }); });
 }
+
+const wkLive = () => { const t = hToday(); return t > "2026-12-15" ? 3 : t > "2026-12-10" ? 2 : t > "2026-12-04" ? 1 : 0; };
 const Y_TALK = [
   { l: [hY("海の向こうに、<b>すっごく素敵なスクール</b>があるんだって"), hS("どんなところ？"), hY("<b>人生が変わった</b>っていう人が、たくさんいるみたい！"), hS("へぇ〜とっても気になるなぁ"), hY("<b>公式LINE</b>から相談してみて！とっても親身になってお話ししてくれると思うよ！")] },
   { l: [hY("そのスクールにはね、ママさんも、会社員さんも、50代のおばあちゃんもいるんだって"), hS("いろんな人がいるんだね"), hY("みんなはじめは<b>ふつうの人</b>だったのに、今ではたくさんの<b>収入の柱</b>を育ててるらしいよ"), hS("はやくぼくもそうなれるように頑張ろう！")] },
-  { l: [hY("うまくいった人が、<b>やり方を全部見せてくれる</b>ってすごいよね！"), hS("えっ、ひみつにしないの？"), hY("しないの。まねしていいよ〜ってみんなで共有してるから、みんなでうまくいくんだって！"), hS("なんだか楽しそうだなぁ")] },
+  { l: [hY("そのスクールでは、うまくいった人が<br><b>やり方を全部見せてくれる</b>んだって！"), hS("えっ、ひみつにしないの？"), hY("しないの。まねしていいよ〜ってみんなで共有してるから、みんなでうまくいくんだって！"), hS("なんだか楽しそうだなぁ")] },
   { l: [hY("今度、そのスクールの人が<b>島に遊びに来る</b>かもしれないよ"), hS("会ってみたい！"), hY("いろんな話を聞いてみてね")] },
-  { if: () => !save.resident, l: [hS("ねえ、水やり…<b>だれか代わってくれないかな</b>"), hY("まだ始めたばっかりだよ！？"), hS("ごろごろしてたいんだもん")] },
-  { if: () => !save.resident, l: [hS("寝てる間に、ぜーんぶ終わってたらいいのに"), hY("ふふ。それ、<b>夢じゃないかも</b>よ", "yururu_naisho"), hS("えっ、どういうこと？"), hY("もう少ししたら、分かるよ")] },
-  { if: () => !save.resident, l: [hY("せいぬ、また草の上で寝てたでしょ", "yururu_punpun"), hS("…草の育ちぐあいを、見てたの"), hY("ほっぺに、あとがついてるよ"), hS("……ごめんって")] },
-  { if: () => { const h = hNow().getHours(); return !save.resident && h >= 11 && h < 18; }, l: [hY("おはよう！…って、もうお昼だよ？", "yururu_punpun"), hS("ぼくにとっては、朝だよ"), hY("木は5時間も前から働いてるのに！"), hS("（またゆるるに怒られた…）")] },
+  { pri: true, if: () => !save.resident, l: [hS("ねえ、水やり…<b>だれか代わってくれないかな</b>"), hY("まだ始めたばっかりだよ！？"), hS("ごろごろしてたいんだもん")] },
+  { pri: true, if: () => !save.resident, l: [hS("寝てる間に、ぜーんぶ終わってたらいいのに"), hY("ふふ。それ、<b>夢じゃないかも</b>よ", "yururu_naisho"), hS("えっ、どういうこと？"), hY("もう少ししたら、分かるよ")] },
+  { l: [hY("せいぬ、また草の上で寝てたでしょ", "yururu_punpun"), hS("…草の育ちぐあいを、見てたの"), hY("ほっぺに、あとがついてるよ"), hS("……ごめんって")] },
+  { if: () => { const h = hNow().getHours(); return h >= 11 && h < 18; }, l: [hY("おはよう！…って、もうお昼だよ？", "yururu_punpun"), hS("ぼくにとっては、朝だよ"), hY("木は5時間も前から働いてるのに！"), hS("（またゆるるに怒られた…）")] },
   { l: [hS("AIって、<b>機械が苦手</b>でも使えるのかな"), hY("使えるよ。<b>話しかけるみたいに</b>お願いするだけだもん"), hS("それなら、ぼくにもできそう")] },
   { l: [hS("パソコンがないとだめ？"), hY("今はスマホだけでもできちゃうらしいよ？"), hS("寝ころがったままできる！"), hY("そこ！？")] },
   { if: () => hToday() < "2026-12-06", l: [hS("AIって若い人じゃないと難しそう…"), hY("パソコンが苦手だった50代の人も、今は<b>AIを使いこなしてる</b>んだって"), hS("すごい！どうやって？"), hY("今度遊びに来たら、聞いてみよう！")] },
-  { if: () => !hAny() && save.three, l: [hY("ワーク、もう送った？"), hS("まだ…どうしようかなって。"), hY("送るとね、<b>プレゼント</b>がもらえるよ。<br>ライブを見たあとに、ぜひ送ってみて！")] },
+  
+  { wk: true, if: () => { const n = wkLive(); return n && !hGot(n) && save.three; }, l: [hY("ワーク、もう送った？"), hS("まだだった…！"), hY("アーカイブを見てからでも、<b>間に合う</b>よ。<br>送ると、<b>プレゼント</b>がもらえるからね！")] },
   { l: [hY("今日もいい天気だね〜。<br>島の風、気持ちいいでしょ？"), hS("ほんとだ。ずっとここにいたくなるね。"), hY("でしょ〜！")] },
   { l: [hY("コインは木の下に落ちてるよ。<br>こまめに拾ってあげてね。"), hS("置いといたらどうなるの？"), hY("<b>3枚たまったら止まっちゃう</b>の。<br>ときどき見に行ってあげて！")] },
   { l: [hY("家具屋さん、いつでも開いてるよ。"), hS("おすすめってある？"), hY("うーん、最初は<b>いす</b>かな！<br>お手ごろで、お部屋がいっきに明るくなるよ。")] },
-  { l: [hY("ねえねえ、知ってた？"), hS("なになに？"), hY("お金のなる木って、<b>植える場所がいちばん大事</b>なんだって。"), hS("知らなかった〜。どこに植えたらいいの？"), hY("それはね…<b>そのうち教えてあげる</b>♪", "yururu_naisho")] },
+  { l: [hY("ねえねえ、知ってた？"), hS("なになに？"), hY("お金のなる木って、<b>植える場所がいちばん大事</b>なんだって。"), hS("知らなかった〜。どこに植えたらいいの？"), hY("それはね…<b>セミナーでだけ</b><br>こっそり教えてもらえるらしいよ！", "yururu_naisho")] },
   { l: [hY("海のほうに行くと、<b>貝がら</b>が落ちてるよ。"), hS("拾ったらいいことある？"), hY("ちょっとだけコインになるよ。<br>お散歩ついでにどうぞ〜。")] },
   { l: [hY("せいぬ、今日もオプチャ見た？"), hS("見た見た！"), hY("わたしも毎回楽しみにしてるんだ〜。")] },
   { if: () => !save.resident, l: [hY("この島、まだ空き家が1つあるでしょ？"), hS("あの白い家ね。"), hY("だれか引っ越してきてくれたらいいなぁ。")] },
   { if: () => save.three, l: [hY("水やりおつかれさま！<br>木、大きくなったね〜。"), hS("コインの実が3つもなってるよ。"), hY("たくさん増やしていったら、<b>もっとコインが拾える</b>ね！"), hS("夢のような生活だ〜！")] },
-  { if: () => save.three && !save.resident, l: [hY("毎日の水やり、ちょっと大変じゃない？"), hS("正直、ちょっとね…"), hY("代わりにやってくれる人がいたらいいのにね。")] },
-  { if: () => save.three, l: [hY("こんなに大きくなるなんて…！"), hS("ゆるるのおかげだよ。"), hY("えへへ。せいぬ、すごいよ！")] },
+  { pri: true, if: () => save.three && !save.resident, l: [hY("毎日の水やり、ちょっと大変じゃない？"), hS("正直、ちょっとね…"), hY("代わりにやってくれる人がいたらいいのにね。")] },
+  { if: () => save.three, l: [hY("こんなに大きくなるなんて…！"), hS("ゆるるのおかげだよ。"), hY("えへへ。やっぱり<br>なんでも<b>大きい方がいい</b>からね！"), hS("なんでも？"), hY("うん、なんでも！！<br>あっちもこっちもアソコも！！", "yururu_yorokobi"), hS("……！？")] },
   { if: () => save.three, l: [hY("寝てる間もコインが増えていくなんて、<br>夢みたいだね。"), hS("ほんとに<b>不労所得</b>だ…！"), hY("みんなにも、早く知ってほしいな〜。")] },
-  { l: [hY("せいぬは、この島で何がいちばん好き？"), hS("うーん、波の音かな。"), hY("わかる〜。お昼寝したくなるよね。")] },
   { l: [hY("新しい家具、何を入れようかなぁ。"), hS("ふかふかのものがいいな！"), hY("ふふ、覚えておくね。")] },
   { l: [hY("昨日、夢を見たの。<br>島じゅうがコインだらけの夢！"), hS("最高だね！"), hY("歩くところがなくて、困っちゃった。")] },
-  { if: () => save.flowers && save.flowers.length > 0, l: [hY("お花、植えてくれてありがとう。"), hS("どの色が好き？"), hY("ピンク！お店の屋根とおそろいなの。")] },
   { l: [hY("もし時間がいっぱいできたら、何がしたい？"), hS("旅行かな。ゆるるは？"), hY("わたしも！<br>一緒に、<b>いろんな地域の人たち</b>に会いに行きたいね！")] },
-  { l: [hY("せいぬって、朝は早いほう？"), hS("にがて…"), hY("木は先に起きて、働いてくれてるよ。")] },
   { l: [hY("海の向こうには、ほかの島もあるんだよ。"), hS("だれか住んでるの？"), hY("うん。そのうち、<b>遊びに来てくれる</b>かも！")] },
   { l: [hY("コインがたまると、つい使っちゃうよね。"), hS("使うために集めてるからね！"), hY("それもそうだ！お店で待ってるね。")] },
-  { l: [hY("雨の日も、木は育ってるんだよ。"), hS("えらいなぁ。"), hY("見えないところで育つのって、いいよね。")] },
   { l: [hY("まずは小さく始めるのが、わたしは好きだな。"), hS("なんで？"), hY("うまくいったら、増やせばいいもん。")] },
   { l: [hY("明日も来てくれる？"), hS("もちろん！"), hY("やったぁ。楽しみにしてるね。", "yururu_yorokobi")] },
   { l: [hY("昨日の夜、星がすっごくきれいだったよ。"), hS("ぼく、寝てた…"), hY("だと思った！")] },
   { l: [hY("せいぬの島、だんだん<b>にぎやか</b>になってきたね。"), hS("お客さんも来るしね！"), hY("うれしいなぁ。")] },
   { if: () => save.flowers && save.flowers.length > 0, l: [hY("お花、元気に咲いてる？"), hS("水やり、がんばってるよ！"), hY("えらいえらい！")] },
-  { if: () => !save.resident, l: [hY("コインがたまったら、何に使う？"), hS("ふかふかのベッド！"), hY("ずっと寝る気でしょ。")] },
+  { l: [hY("コインがたまったら、何に使う？"), hS("ふかふかのベッド！"), hY("ずっと寝る気でしょ。")] },
   { l: [hY("オプチャライブ、毎回<b>ためになる</b>よね。"), hS("ノートが、すぐいっぱいになるよ。"), hY("ふふ、まじめ〜！")] },
-  { if: () => !save.resident, l: [hY("波の音を聞いてると、なんだか落ち着くね。"), hS("ここで、ずっとお昼寝したい。"), hY("それはだめ〜！")] },
+  { l: [hY("波の音を聞いてると、なんだか落ち着くね。"), hS("ここで、ずっとお昼寝したい。"), hY("それはだめ〜！")] },
   { l: [hY("せいぬ、最近ちょっと<b>早起き</b>になった？"), hS("…お昼に起きてるよ。"), hY("それ、早起きって言わない！")] },
-  { l: [hY("木って、<b>ちょっとずつ</b>しか大きくならないよね。"), hS("毎日見てると、気づかないくらい。"), hY("でも、気づいたら大きくなってるの。")] },
+  { l: [hY("木って、<b>ちょっとずつ</b>しか大きくならないよね。"), hS("毎日見てると、気づかないくらい。"), hY("でも、わたしは<b>すぐに気づく</b>よ！<br>大きくなってるの……", "yururu_naisho"), hS("なんか意味深…")] },
   { if: () => !!save.resident, l: [hY("AI社員さん、がんばってくれてる？"), hS("毎朝、報告してくれるよ！"), hY("たのもしいね！")] },
   { if: () => hIn("2026-12-12", "2026-12-20"), l: [hY("セミナー、ほんとうに<b>楽しみ</b>だね。"), hS("何を話すのかな？"), hY("<b>島の続き</b>みたいな話かも！")] },
   { if: () => hToday() >= "2026-12-21", l: [hY("構築会、気になってる？"), hS("ちょっとだけ…"), hY("話を聞くだけでも、<b>見える景色が変わる</b>よ。")] },
@@ -2348,8 +2447,7 @@ const Y_TALK = [
   { l: [hY("AIって、<b>超優秀な新入社員</b>みたいなものなんだって。"), hS("じゃあ、すぐ何でもできる？"), hY("ううん。入社1日目は、<br><b>教えてもらわないと分からない</b>よね。")] },
   { l: [hY("AIは、<b>渡した情報</b>で答えが変わるよ。"), hS("いい情報を渡すと、いい答えになるんだ。"), hY("だから、うまくいった人のやり方を<br>知ってると強いの。")] },
 
-  { l: [hY("せいぬって、オフ会もグルコンも、<br>ぜんぶ<b>自分でやってる</b>よね。"), hS("うん。そこだけは<b>ゆずれない</b>んだ。"), hY("どうして？"), hS("ひとりひとりに、<b>本気で関わりたい</b>から。")] },
-  { l: [hS("ぼくの目標はね、みんなが<b>ぼくに頼らなくても</b><br>稼ぎ続けられるようになること。"), hY("先生なのに？"), hS("うん。<b>自分の足で走れる</b>のが、<br>いちばん強いから。")] },
+  { l: [hY("せいぬって、オフ会もグルコンも、<br>ぜんぶ<b>自分でやってる</b>よね。"), hS("うん。そこだけは<b>ゆずれない</b>んだ。"), hY("どうして？"), hS("ひとりひとりに、<b>本気で関わりたい</b>んだよね！")] },
   { l: [hS("先に試した人が、うまくいったことも<br><b>失敗も</b>、ぜんぶ共有してくれるんだ。"), hY("だから、入ったばかりの人もすぐ動けるんだよね。"), hS("成果が出たら、今度は<br><b>次の人に渡してくれたら</b>うれしいな。")] },
   { l: [hS("今なにも持ってなくても、<b>やることを順番にやれば</b>、<br>人生は変えられるって本気で思ってるんだ。"), hY("せいぬが言うと、説得力あるなぁ。")] },
   { l: [hS("スクールのみんなが、また<b>ギブ</b>してくれてたんだ。"), hY("うれしそうだね。"), hS("うまくいったのは、ぼくじゃなくて<br><b>みんなのおかげ</b>なんだよ。")] },
@@ -2363,7 +2461,8 @@ const Y_TALK = [
   { c: "ai", if: () => !!save.aiDone, l: [hY("最近、せいぬの顔が<br><b>明るくなった</b>気がする！"), hS("AI社員のおかげで、<br>毎日に<b>余裕</b>ができたんだ。"), hY("<b>任せられる相手</b>がいるって、<br>大きいよね。")] },
   { c: "ai", if: () => !!save.aiDone, l: [hS("前は、毎日の水やりで<br>いっぱいいっぱいだったのに。"), hY("今は、教えたことを<br><b>ちゃんと続けてくれる</b>もんね。"), hS("<b>教えて、任せる</b>って、<br>大事なんだね！")] },
 ];
-const Y_CAT = (i) => i < 4 ? "school" : i < 8 ? "sabori" : i < 11 ? "ai" : i < 12 ? "school" : i < 45 ? "daily" : i < 51 ? "tips" : "jinkaku";
+
+const Y_CAT = (i) => i < 4 ? "school" : i < 8 ? "sabori" : i < 11 ? "ai" : i < 12 ? "school" : i < 41 ? "daily" : i < 47 ? "tips" : "jinkaku";
 Y_TALK.forEach((t, i) => { t.c = t.c || Y_CAT(i); });
 const Y_RING = ["school", "daily", "jinkaku", "daily", "tips", "daily", "sabori", "daily", "ai", "daily"];
 function hTalkY(extra) {
@@ -2372,7 +2471,10 @@ function hTalkY(extra) {
   const order = []; for (let n = 0; order.length < avail.length && n < 400; n++) { const k = Y_RING[n % Y_RING.length]; if (q[k] && q[k].length) order.push(q[k].shift()); else if (Object.values(q).every((a) => !a.length)) break; }
   for (const k in q) order.push(...q[k]);
   let heard = save.heard || []; const fresh = order.filter((t) => !heard.includes(key(t)));
-  let next = fresh.find((t) => t.c !== save.lastCat) || fresh[0];
+
+  const wk = save.wkDay !== hToday() && avail.find((t) => t.wk);
+  if (wk) { save.wkDay = hToday(); save.heard = [...(save.heard || []), key(wk)]; save.lastCat = wk.c; store(); return wk.l; }
+  let next = fresh.find((t) => t.pri) || fresh.find((t) => t.c !== save.lastCat) || fresh[0];
   if (!next) { const last = heard[heard.length - 1]; heard = []; next = order.find((t) => key(t) !== last && t.c !== save.lastCat) || order[0]; }
   save.heard = [...heard, key(next)]; save.lastCat = next.c; store(); return next.l;
 }
@@ -2461,7 +2563,8 @@ function hAIStart() {
     ], () => lessonStart());
   }));
 }
-const hConceptDue = () => !save.concept && save.aiDone && save.aiDay !== hToday() && hToday() >= "2026-12-16";
+
+const hConceptDue = () => !save.concept && save.aiDone && (save.aiDay !== hToday() || ["2026-12-19", "2026-12-20"].includes(hToday())) && hToday() >= "2026-12-16";
 const moundG = new THREE.Group(); scene.add(moundG);
 const glowG = new THREE.Group(); glowG.visible = false; scene.add(glowG);
 function hMounds() {
@@ -2483,11 +2586,19 @@ function hGlowTick(t) { if (!glowG.visible) return; glowG.children.forEach((g, i
 function hConcept() {
   if (vn.open || chat.open || busy > 0 || trans || mode !== "island" || (goal && goal.act)) { setTimeout(() => hNext(), 1500); return; }
   const id = save.resident, nm = RESIDENTS[id], K = id === "karen", A = (a, b) => ({ who: nm, face: id, text: K ? b : a });
-  save.conceptDay = hToday(); store(); hMounds();
+  const same = save.aiDay === hToday(), d = hToday();
+  
+  const semWhen = d === "2026-12-19" ? "<b>今日と明日の21時</b>から。" : d === "2026-12-20" ? "<b>今日の21時</b>から。<br>今日が最後だよ。" : "<b>12月19日と20日の21時</b>から。";
+  save.conceptDay = d; store(); hMounds();
   talkScene([
-    A("おはよう！今日は、<b>すごいこと</b>しておいたよ！", "おはようございます！今日は、<b>すごいこと</b>をしておきました！"),
-    A("教わったとおりに、<b>種を10個</b>植えておいたよ！", "教わったとおりに、<b>種を10個</b>植えておきました！"),
-    { who: "せいぬ", face: "seinu_odoroki", text: "えっ、10個も！？" },
+    ...(same ? [
+      A("見て見て！さっそく<b>種を10個</b>植えてみたよ！", "見てください！さっそく<b>種を10個</b>植えてみました！"),
+      { who: "せいぬ", face: "seinu_odoroki", text: "えっ、もう10個も！？" },
+    ] : [
+      A("おはよう！今日は、<b>すごいこと</b>しておいたよ！", "おはようございます！今日は、<b>すごいこと</b>をしておきました！"),
+      A("教わったとおりに、<b>種を10個</b>植えておいたよ！", "教わったとおりに、<b>種を10個</b>植えておきました！"),
+      { who: "せいぬ", face: "seinu_odoroki", text: "えっ、10個も！？" },
+    ]),
     { who: "せいぬ", face: "seinu_kangae", text: "…あれ？<br><b>1つも芽が出てない</b>…" },
     A("植え方も、水やりも、<br>ちゃんと教わったとおりなのに…", "植え方も、水やりも、<br>教わったとおりなのですが…"),
     { text: "植え方は、ばっちりだよ。" },
@@ -2501,7 +2612,7 @@ function hConcept() {
     { who: "せいぬ", text: "ぜんぶ、ゆるるが<br>場所を見てくれてたんだ…！" },
     { face: "yururu_shinken", text: "そう。わたしも、たくさんの島を<br>見てきたから分かるの。" },
 
-    { text: "昨日のオプチャライブでも話したけど、<br><b>どこに植えるか</b>…つまり<b>ポジション</b>が大事なの。" },
+    { text: (d === "2026-12-16" ? "昨日" : "15日") + "のオプチャライブでも話したけど、<br><b>どこに植えるか</b>…つまり<b>ポジション</b>が大事なの。" },
     { text: "同じ種でも、<b>みんなが植えている場所</b>だと<br>育ちにくいし、<b>まだ空いている場所</b>だと<br>ぐんぐん育つんだよ。" },
     { who: "せいぬ", face: "seinu_kangae", text: "でも、どこが空いてるかなんて、<br>自分じゃ分からないよ…" },
     { face: "yururu_shinken", text: "そうなの。空いている場所は、<br><b>毎日変わる</b>から。" },
@@ -2520,10 +2631,10 @@ function hConcept() {
         { face: "yururu_shinken", text: "それはちょっとストップ。<br>あなたの種を植える場所は、<br><b>あなたの話をしっかりと聞いてから</b>じゃないと<br>決められないの。" },
         { text: "植える場所は、<b>セミナー</b>で<br>いっしょに見つけよう！" },
         { who: "せいぬ", face: "seinu_yorokobi", text: "ぼくだけの種、ぼくだけの場所…<br>ワクワクするね！" },
-        { face: "yururu_yorokobi", text: "セミナーは<b>12月19日と20日の21時</b>から。<br>ぜひ来てね！" },
+        { face: "yururu_yorokobi", text: "セミナーは" + semWhen + "<br>ぜひ来てね！" },
       ] : [
         { face: "yururu_yorokobi", text: "<b>ポジション</b>の考え方は、<br><b>セミナー</b>でもっとくわしく話すね！" },
-        { text: "<b>12月19日と20日の21時</b>から。<br>ぜひ来てね！" },
+        { text: "セミナーは" + semWhen + "<br>ぜひ来てね！" },
       ]),
     ], () => {
 
@@ -2548,11 +2659,11 @@ function emptyHintTick(idle) {
   if (!tomorrow && n % EMPTY_HINTS.length === 3) blip("せいぬ");
 }
 const hRightSpot = () => { for (let p = 4; p < H_SPOTS.length; p++) if (!hT(p)) return p; return null; };
-const hRightDue = () => hGot(3) && !save.rightN && save.concept && save.conceptDay !== hToday() && save.rightDay !== hToday() && hRightSpot() !== null;
+const hRightDue = () => hGot(3) && !save.rightN && save.concept && save.rightDay !== hToday() && hRightSpot() !== null;
 function ticketRow() {
   if (!HONBAN || !hGot(3)) return "";
   const gray = (t) => `<span style="color:#9a8a7a;font-size:13px">${t}</span>`;
-  const right = mode !== "island" ? gray("島で使おう") : !save.concept ? gray("12月16日から") : save.rightN ? gray("使ったよ") : save.conceptDay === hToday() ? gray("あしたから") : '<button data-t="1">使う</button>';
+  const right = mode !== "island" ? gray("島で使おう") : !save.concept ? gray("もう少しあとで") : save.rightN ? gray("使ったよ") : '<button data-t="1">使う</button>';
   return '<h3>ゆるるに見てもらう券</h3><div class="row"><span>見てもらう券</span>' + right + '</div><div style="height:14px"></div>';
 }
 function useTicket() { if (!hRightDue()) return; if (goal && !goal.act && !goal.plant) setGoal(null); hRight(); }
@@ -2650,10 +2761,24 @@ function hSaveWarn() {
   w.querySelector("button").addEventListener("click", () => { w.remove(); hStart(); });
   document.body.appendChild(w); return true;
 }
+const POS_KEY = SAVE_KEY + "_pos";
+function hPosSave() {
+  if (mode !== "island" || vn.open || chat.open || trans || busy > 0 || hCam) return;
+  try { localStorage.setItem(POS_KEY, JSON.stringify({ x: player.position.x, z: player.position.z, ry: player.rotation.y, t: Date.now() })); } catch (e) {}
+}
+function hPosRestore() {
+  let p = null; try { p = JSON.parse(localStorage.getItem(POS_KEY) || "null"); } catch (e) {}
+  if (!p || !(Date.now() - p.t < 20 * 60000) || !isFinite(p.x) || !isFinite(p.z)) return;
+  if (!(save.done && save.done[1]) || save.dailyDay !== hToday()) return;
+
+  setTimeout(() => { if (mode !== "island" || vn.open || chat.open || trans || hCam) return; player.position.x = p.x; player.position.z = p.z; player.rotation.y = p.ry || 0; }, 0);
+}
+if (HONBAN) { setInterval(hPosSave, 3000); document.addEventListener("visibilitychange", () => { if (document.hidden) hPosSave(); }); addEventListener("pagehide", hPosSave); }
 function hStart() {
   if (hSaveWarn()) return;
   if (hResumeAsk()) return;
   TREE.stage = hT(0) ? hT(0).st : 0; showTree(); hShowTrees(); if (save.resident) moveIn(save.resident); if (save.conceptDay === hToday() && !save.concept) hMounds(); hNewDay(true); hNext();
+  hPosRestore();
   if (KAKUNIN) setInterval(() => document.querySelectorAll(".kaku").forEach((e) => { e.style.visibility = chat.open ? "hidden" : "visible"; }), 150);
   if (KAKUNIN) { const mk = (t, y, f) => { return;  const e = document.createElement("div"); e.className = "kaku"; e.style.top = y + "px"; e.textContent = t; document.body.appendChild(e); e.addEventListener("pointerdown", (ev) => ev.stopPropagation()); onTap(e, (ev) => { ev.stopPropagation(); f(); }); };
     mk("▶ 翌日へとぶ（確認用）", 128, () => { save.shift = (save.shift || 0) + 1; store(); location.reload(); });
@@ -2663,19 +2788,49 @@ function hStart() {
     mk("☾ リコさん 次の日（確認用）", 264, () => { save = { ...base(), fake: "2026-12-13T12:00:00", lastDay: "2026-12-13", rico: 3, ricoDay: "2026-12-12", mySeed: true, ricoPier: true }; store(); location.reload(); });
 
 
-    const DAY_NOTE = { "2026-12-04": "1回目ライブ・島を配る", "2026-12-05": "木が倒れる日(4日に始めた人)", "2026-12-06": "ほのんさん", "2026-12-07": "はなさん", "2026-12-08": "おしゃけさん", "2026-12-09": "ライブあした・しなもんさん",
-      "2026-12-10": "2回目ライブ・合言葉2・もやしっこさん", "2026-12-11": "AI社員が来る", "2026-12-12": "セミナー予約・あおさん", "2026-12-13": "リコさんが来る", "2026-12-14": "リコのカード", "2026-12-15": "3回目ライブ・合言葉3・よっしーさん",
-      "2026-12-16": "光る場所の仕かけ", "2026-12-17": "見てもらう券・ゆうさん", "2026-12-18": "セミナーあした・あさひさん", "2026-12-19": "セミナー1日目・リコ", "2026-12-20": "セミナー2日目・リコ",
+    const DAY_NOTE = { "2026-12-04": "1回目ライブ・島を配る", "2026-12-05": "木が倒れる日(4日に始めた人)", "2026-12-06": "ほのんさん", "2026-12-07": "はなさん", "2026-12-08": "おしゃけちゃん", "2026-12-09": "ライブあした・しなもんさん",
+      "2026-12-10": "2回目ライブ・合言葉2・もやしっこさん", "2026-12-11": "AI社員が来る", "2026-12-12": "セミナー予約・あおさん", "2026-12-13": "リコさんが来る", "2026-12-14": "あさひさん", "2026-12-15": "3回目ライブ・合言葉3・よっしーさん",
+      "2026-12-16": "光る場所の仕かけ", "2026-12-17": "見てもらう券・しろひげちゃん", "2026-12-18": "セミナーあした・ゆうさん", "2026-12-19": "セミナー1日目・リコ", "2026-12-20": "セミナー2日目・リコ",
       "2026-12-21": "リコ(構築会)", "2026-12-22": "構築会の案内", "2026-12-23": "構築会の案内", "2026-12-24": "構築会の案内", "2026-12-25": "構築会の案内・クリスマス" };
     { const sel = document.createElement("select"); sel.className = "kaku"; sel.style.top = "128px"; sel.style.appearance = "auto";
-      const op = (v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); };
-      op("", "📅 日付をえらぶ（確認用）"); op("start", "12/4(金) はじめから（配った日）"); op("storm", "12/5(土) 木が倒れる日（3本植えた次の日）"); op("words", "↺ 合言葉を入れる前にもどす"); const W = "日月火水木金土";
-      for (let d = 6; d <= 31; d++) {  const v = `2026-12-${String(d).padStart(2, "0")}`; op(v, `12/${d}(${W[new Date(v + "T12:00:00").getDay()]})` + (DAY_NOTE[v] ? " " + DAY_NOTE[v] : d >= 26 ? " 構築会の案内(短く)" : "")); }
+      
+      let grp = sel; const G = (t) => { grp = document.createElement("optgroup"); grp.label = t; sel.appendChild(grp); };
+      const op = (v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; grp.appendChild(o); };
+      op("", "📅 日付をえらぶ（確認用）");
+      G("はじめ"); op("start", "12/4(金) はじめから（配った日）"); op("storm", "12/5(土) 木が倒れる日（3本植えた次の日）"); op("words", "↺ 合言葉を入れる前にもどす");
+      G("毎日（4日に始めて毎日開いた人）"); const W = "日月火水木金土";
+      for (let d = 6; d <= 31; d++) { const v = `2026-12-${String(d).padStart(2, "0")}`; op(v, `12/${d}(${W[new Date(v + "T12:00:00").getDay()]})` + (DAY_NOTE[v] ? " " + DAY_NOTE[v] : d >= 26 ? " 構築会の案内(短く)" : "")); }
+      G("遅く始めた人の、気になる日");
+      
+      for (const [vd, vid] of Object.entries(VISIT_ON)) { if (vd > "2026-12-12") continue; const vv = VISITORS.find((x) => x.id === vid); op("storm:" + vd, `${+vd.slice(8)}日 木が倒れる日→${vv ? vv.name : vid}さん（${+vd.slice(8) - 1}日に始めた人）`); }
+      op("late:2026-12-10:2026-12-12", "12日 AI社員が来る日→あおさん（10日に始めた人）");
+      op("late:2026-12-12:2026-12-15", "15日 リコさん・よっしーは来ない（12日に始めた人）");
+      op("late:2026-12-13:2026-12-15", "15日 AI社員・よっしーは来ない（13日に始めた人）");
+      op("late:2026-12-13:2026-12-17", "17日 リコさん・しろひげちゃんは来ない（13日に始めた人）");
+      op("late:2026-12-17:2026-12-19", "19日 AI社員→そのまま光る場所（17日に始めた人）");
+      op("late:2026-12-18:2026-12-20", "20日 AI社員→そのまま光る場所（18日に始めた人）");
+      op("late:2026-12-04:2026-12-20:met", "20日 リコさん2回目（19日にも会った人）");
       sel.addEventListener("pointerdown", (ev) => ev.stopPropagation()); document.body.appendChild(sel);
-      sel.addEventListener("change", () => { const v = sel.value; if (!v) return;
+      sel.addEventListener("change", () => { let v = sel.value; if (!v) return;
+        
+        
+        
+        if (/^2026-12-\d\d$/.test(v)) v = "late:2026-12-04:" + v;
+        if (v.startsWith("late:")) { const [, st, dd] = v.split(":"), add = (a, n) => { const x = new Date(a + "T12:00:00"); x.setDate(x.getDate() + n); return x.toLocaleDateString("sv-SE"); };
+          const aiD = add(st, 2) > "2026-12-11" ? add(st, 2) : "2026-12-11", coD = add(aiD, 1) > "2026-12-16" ? add(aiD, 1) : "2026-12-16";
+          let riD = null; for (let x = "2026-12-13"; x <= "2026-12-18"; x = add(x, 1)) if (x > aiD && x !== coD) { riD = x; break; }
+          save = { ...base(), got: save.got || {}, sound: save.sound, startDay: st, stormDoneDay: add(st, 1), lastDay: add(dd, -1), fake: dd + "T10:00:00", logins: 3 };
+          if (dd > aiD) Object.assign(save, { resident: "uraemon", aiDone: true, aiDay: aiD });
+          if (dd > coD) Object.assign(save, { concept: true, conceptDay: coD });
+          if (riD && dd > riD) Object.assign(save, { rico: 3, ricoDay: riD, mySeed: true });
+          if (v.endsWith(":met")) Object.assign(save, { ricoBackDone: true, ricoBackDay: "2026-12-19" });
+          if (riD && st < "2026-12-11" && dd > add(riD, 1)) Object.assign(save, { ricoCard: true, ricoGone: true, ricoTold: true });
+          if (riD && dd > "2026-12-20") save.ricoBackDone = true;
+          store(); location.reload(); return; }
+        if (v.startsWith("ai:")) { v = v.slice(3); for (const k of ["resident", "aiDone", "aiDay", "aiUp", "rico", "ricoCallDay", "ricoDay", "ricoN", "ricoCard", "ricoGone", "ricoBackDone", "ricoTold", "mySeed", "concept", "conceptDay"]) delete save[k]; }
         if (v === "words") { save.got = {}; delete save.aiUp; delete save.rightDay; delete save.rightN; store(); location.reload(); return; }
         if (v === "start") { save = { chapter: 1, done: {}, sound: save.sound, fake: "2026-12-04T21:30:00" }; store(); location.reload(); return; }
-        if (v === "storm") { save = { chapter: 1, done: { 1: true }, met: true, got: save.got || {},  seed30: true, can: true, two: true, second: true, three: true, gift1: true, seeds: { pink: 1, yellow: 1, white: 1 }, trees: [{ p: 0, st: 2 }, { p: 1, st: 2 }, { p: 2, st: 2 }], logins: 1, lastDay: "2026-12-04", coins: save.coins || 300, sound: save.sound, fake: "2026-12-05T10:00:00" }; store(); location.reload(); return; } const keep = { resident: save.resident, aiDone: save.aiDone, aiDay: save.aiDay, aiUp: save.aiUp, got: save.got, coins: save.coins, sound: save.sound, rico: save.rico, ricoCallDay: save.ricoCallDay, ricoDay: save.ricoDay, ricoN: save.ricoN, ricoCard: save.ricoCard, ricoGone: save.ricoGone, ricoBackDone: save.ricoBackDone, ricoTold: save.ricoTold, mySeed: save.mySeed, ricoKou: save.ricoKou, concept: save.concept, conceptDay: save.conceptDay, trees: save.concept ? save.trees : undefined, rightDay: save.rightDay, inc: save.inc, incPrev: save.incPrev, heard: save.heard, lastCat: save.lastCat, resHeard: save.resHeard,  flowers: save.flowers, seeds: save.seeds };
+        if (v.startsWith("storm")) { const sd = v.split(":")[1] || "2026-12-05", sy = new Date(sd + "T12:00:00"); sy.setDate(sy.getDate() - 1); save = { chapter: 1, done: { 1: true }, met: true, got: save.got || {},  seed30: true, can: true, two: true, second: true, three: true, gift1: true, seeds: { pink: 1, yellow: 1, white: 1 }, trees: [{ p: 0, st: 2 }, { p: 1, st: 2 }, { p: 2, st: 2 }], logins: 1, lastDay: sy.toLocaleDateString("sv-SE"), coins: save.coins || 300, sound: save.sound, fake: sd + "T10:00:00" }; store(); location.reload(); return; } const keep = { resident: save.resident, aiDone: save.aiDone, aiDay: save.aiDay, aiUp: save.aiUp, got: save.got, coins: save.coins, sound: save.sound, rico: save.rico, ricoCallDay: save.ricoCallDay, ricoDay: save.ricoDay, ricoN: save.ricoN, ricoCard: save.ricoCard, ricoGone: save.ricoGone, ricoBackDone: save.ricoBackDone, ricoTold: save.ricoTold, mySeed: save.mySeed, ricoKou: save.ricoKou, concept: save.concept, conceptDay: save.conceptDay, trees: save.concept ? save.trees : undefined, rightDay: save.rightDay, inc: save.inc, incPrev: save.incPrev, heard: save.heard, lastCat: save.lastCat, resHeard: save.resHeard,  flowers: save.flowers, seeds: save.seeds };
         const y = new Date(v + "T12:00:00"); y.setDate(y.getDate() - 1);
 
         if (v < "2026-12-11") for (const k of ["resident", "aiDone", "aiDay", "aiUp"]) delete keep[k];
@@ -2687,7 +2842,7 @@ function hStart() {
         if (keep.conceptDay && keep.conceptDay >= v) for (const k of ["concept", "conceptDay", "trees"]) delete keep[k];
         if (keep.rightDay && keep.rightDay >= v) { delete keep.rightDay; if (keep.trees) keep.trees = keep.trees.filter((t) => t.p < 4); }
 
-        if (v <= "2026-12-20") delete keep.ricoBackDone; else if (keep.rico >= 2 || v > "2026-12-13") keep.ricoBackDone = true;
+        if (v <= "2026-12-20") { delete keep.ricoBackDone; delete keep.ricoBackDay; } else if (keep.rico >= 2 || v > "2026-12-13") keep.ricoBackDone = true;
 
         if (v > "2026-12-13" && !(keep.rico >= 2)) Object.assign(keep, { rico: 3, ricoDay: "2026-12-13", mySeed: true });
         if (v > "2026-12-14" && v <= "2026-12-20" && !keep.ricoCard) Object.assign(keep, { ricoCard: true, ricoGone: true, ricoTold: true });
@@ -2895,7 +3050,7 @@ function updateResident(dt) {
     if (resident.wait <= 0) {
       resident.splashed = false; resident.sounded = false; resident.state = "rest"; resident.wait = 3;
       if (resident.lesson === 1 || resident.lesson === 2) { const L = resident.lesson; resident.state = "watch"; lessonDone(L); }
-      else if (resident.first && HONBAN) { resident.first = false; save.aiDone = true; save.aiDay = hToday(); hAIOn = false; store(); setGoal(null); hAIShower(); const nm = RESIDENTS[resident.id]; setTimeout(() => talkScene(H_AI_AFTER(nm, resident.id), () => hDaily(true)), 1800); }
+      else if (resident.first && HONBAN) { resident.first = false; save.aiDone = true; save.aiDay = hToday(); hAIOn = false; store(); setGoal(null); hAIShower(); const nm = RESIDENTS[resident.id]; setTimeout(() => talkScene(H_AI_AFTER(nm, resident.id), () => (hConceptDue() ? hConcept() : hDaily(true))), 1800); }
       else if (resident.first) {
         resident.first = false; TREE.stage = 3; showTree(true); save.done[3] = true; store(); setGoal(null);
         const nm = RESIDENTS[resident.id]; setTimeout(() => talkScene(CH3_AFTER(nm, resident.id), () => setGoal({ text: "大きくなった木の<b>コインを拾おう</b>", until: 8 })), 1100);
@@ -3004,7 +3159,8 @@ function updateStory(dt) {
   else if (free) {
     const fx = Math.sin(player.rotation.y), fz = Math.cos(player.rotation.y);
     const score = (o) => { const dx = o.position.x - player.position.x, dz = o.position.z - player.position.z, d = Math.hypot(dx, dz); return d >= 2 ? 1e9 : d - .4 * (dx * fx + dz * fz) / Math.max(d, .01); };
-    const sR = resident.mixer ? score(resident.g) : 1e9, sY = yururu.parent === scene ? score(yururu) : 1e9;
+    
+    const sR = resident.mixer && !resident.lesson && !resident.first ? score(resident.g) : 1e9, sY = yururu.parent === scene ? score(yururu) : 1e9;
     if (sR < 1e9 || sY < 1e9) { if (sY <= sR) { want = "talk"; label = "ゆるると話す"; } else { want = "talk2"; label = RESIDENTS[resident.id] + "と話す"; } }
 
     for (const g of visitors) { if (!g.visible) continue; const s = score(g); if (s < 1e9 && s < Math.min(sR, sY)) { want = "talk3"; vTarget = g; label = g === rico.g && (save.rico === 1 || (HONBAN && ricoMode() === "back")) ? "おそるおそる話しかける" : g.userData.v.name + "と話す"; } }
@@ -3118,7 +3274,7 @@ function frame() {
         else if (furnDepth(nx, nz) > 0) { if (furnDepth(nx, pz) === 0) nz = pz; else if (furnDepth(px, nz) === 0) nx = px; else block(); }
       }
 
-      if (mode === "home" && carry && !carryHit(player.position.x, player.position.z) && carryHit(nx, nz)) {
+      if (mode === "home" && carry && kindOf(carry) !== "rug" && !carryHit(player.position.x, player.position.z) && carryHit(nx, nz)) {
         const px = player.position.x, pz = player.position.z;
         if (!carryHit(nx, pz)) nz = pz; else if (!carryHit(px, nz)) nx = px; else block();
       }
@@ -3256,6 +3412,8 @@ function frame() {
     if (hCam) { camera.position.set(hCam.x, hCam.y, hCam.z); camLook.set(...hCam.look); camera.lookAt(camLook); }
     updateOccluders(dt);
     renderer.render(scene, camera);
+
+    if (!window.__shown) { window.__shown = true; const lm = document.getElementById("loadmsg"); if (lm) lm.remove(); }
   }
 }
 function camClear(tx, tz, cx, tz2) {
@@ -3275,7 +3433,7 @@ startChapter();
 
 ["gesturestart", "gesturechange", "gestureend"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
 addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-window.__island = { player, yururu, addCoins, doorWorld, get coins() { return coins; }, get mode() { return mode; }, get owned() { return owned; }, get placed() { return Object.keys(placed); }, TREE, showTree, get carry() { return carry; }, footprint, canPlace, carryHit, get placedPos() { const r = {}; for (const k in placed) r[k] = [+placed[k].position.x.toFixed(2), +placed[k].position.z.toFixed(2), +placed[k].rotation.y.toFixed(2)]; return r; }, get save() { return save; }, groundY, grassM, sandM, colliders, islandHit, pickups, resident, EYEBAR, get seinuHead() { return seinuHead; }, get yHead() { return yururu.getObjectByName('mixamorigHead'); }, play, get save() { return save; }, get vn() { return vn; }, get goal() { return goal; }, muteTest: (v) => { if (v !== undefined) { muteStage = v; muteTag = null; } muteTrick(true); return muteState; }, get muteInfo() { return { muteState, muteStage, paused: muteTag && muteTag.paused, play: muteTag && muteTag.currentTime }; }, shopHit, ITEMS, SEEDS_N: () => save.seeds, doAct, tapVN, startChat, hNewDay, hToday, hNext, pickChat, ricoMode, dailyLines, hResTalk, incYesterday, fitBr, vnCap, bubCap, get hCam() { return hCam; }, occ: () => occluders.map((o) => [+o.x.toFixed(1), +o.z.toFixed(1), +o.a.toFixed(2), !!o.solid]), H_SPOTS, get hObjs() { return Object.fromEntries(Object.entries(hObjs).map(([k, v]) => [k, v.key])); }, lessonStart, get lesson() { return resident.lesson; }, get resState() { return resident.state; }, openLetter, tryWord, MAILBOX, get audio() { return { ctx: actx && actx.state, bgm: bgmMode, step: bgmStep, wave: waveG && waveG.gain.value }; }, waterSound, camClear: (...a) => camClear(...a), get chat() { return chat; }, tapChat, get can() { return can; }, testWater: () => { busy = 2.6; busyAnim = "Watering"; }, canLow: () => { canBox.setFromObject(canTilt); return canBox.min.y; } };
+window.__island = { player, yururu, addCoins, doorWorld, switchTo, takeOut, ROOM, get coins() { return coins; }, get mode() { return mode; }, get owned() { return owned; }, get placed() { return Object.keys(placed); }, TREE, showTree, get carry() { return carry; }, footprint, canPlace, carryHit, get placedPos() { const r = {}; for (const k in placed) r[k] = [+placed[k].position.x.toFixed(2), +placed[k].position.z.toFixed(2), +placed[k].rotation.y.toFixed(2)]; return r; }, get save() { return save; }, groundY, grassM, sandM, colliders, islandHit, pickups, resident, EYEBAR, get seinuHead() { return seinuHead; }, get yHead() { return yururu.getObjectByName('mixamorigHead'); }, play, get save() { return save; }, get vn() { return vn; }, get goal() { return goal; }, muteTest: (v) => { if (v !== undefined) { muteStage = v; muteTag = null; } muteTrick(true); return muteState; }, get muteInfo() { return { muteState, muteStage, paused: muteTag && muteTag.paused, play: muteTag && muteTag.currentTime }; }, shopHit, ITEMS, SEEDS_N: () => save.seeds, doAct, tapVN, startChat, hNewDay, hToday, hNext, pickChat, ricoMode, dailyLines, hResTalk, incYesterday, fitBr, vnCap, bubCap, get hCam() { return hCam; }, occ: () => occluders.map((o) => [+o.x.toFixed(1), +o.z.toFixed(1), +o.a.toFixed(2), !!o.solid]), H_SPOTS, get hObjs() { return Object.fromEntries(Object.entries(hObjs).map(([k, v]) => [k, v.key])); }, lessonStart, get lesson() { return resident.lesson; }, get resState() { return resident.state; }, openLetter, tryWord, MAILBOX, get audio() { return { ctx: actx && actx.state, bgm: bgmMode, step: bgmStep, wave: waveG && waveG.gain.value }; }, waterSound, camClear: (...a) => camClear(...a), get chat() { return chat; }, tapChat, get can() { return can; }, testWater: () => { busy = 2.6; busyAnim = "Watering"; }, canLow: () => { canBox.setFromObject(canTilt); return canBox.min.y; } };
 </script>
 
 </body></html>
