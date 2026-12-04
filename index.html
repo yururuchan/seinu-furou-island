@@ -213,10 +213,10 @@ body.honban #chbtn,body.honban #gpick,body.honban #resagain,body.honban #ricobtn
 </div>
 
 <script>window.__HONBAN = true; window.__WORDS = {"1": ["a9d7739a72c7f69c5bb5859716fe37882fd8645354fecf93f269686edb84b0d4"], "2": ["c3d17a4f576acab18a3262f14de0f3e22a14163aac083509a8385fce7a9af4ab"], "3": ["1fece84353f4a32f2fd5437dbd9abd48acbc061a7889fa1403223da811a252ae"]};</script>
-<script src="shima_moke1.js?v=12040142"></script>
-<script src="shima_moke2.js?v=12040142"></script>
-<script src="shima_e.js?v=12040142"></script>
-<script src="shima_oto.js?v=12040142"></script>
+<script src="shima_moke1.js?v=12041015"></script>
+<script src="shima_moke2.js?v=12041015"></script>
+<script src="shima_e.js?v=12041015"></script>
+<script src="shima_oto.js?v=12041015"></script>
 <script>
 (function () {
   var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
@@ -236,7 +236,7 @@ window.addEventListener('load', function () { window.__pre = Object.keys(window.
 <div id="ricobtn"></div>
 <div id="portpick"></div>
 <div id="ricofx"></div>
-<div id="trial">お金のなる島 お試し版 12/04 01:42</div>
+<div id="trial">お金のなる島 お試し版 12/04 10:15</div>
 <div id="pop"></div>
 <div id="hint">矢印キー / WASD で歩く　Shiftで走る　Mで島全体　スマホは画面をなぞる</div>
 <div id="stick"><b></b></div>
@@ -2487,9 +2487,10 @@ function hTalkY(extra) {
 
   const wk = save.wkDay !== hToday() && avail.find((t) => t.wk);
   if (wk) { save.wkDay = hToday(); save.heard = [...(save.heard || []), key(wk)]; save.lastCat = wk.c; store(); return wk.l; }
-  let next = fresh.find((t) => t.pri) || fresh.find((t) => t.c !== save.lastCat) || fresh[0];
+  
+  let next = ((save.sincePri ?? 2) >= 2 && fresh.find((t) => t.pri)) || fresh.find((t) => !t.pri && t.c !== save.lastCat) || fresh.find((t) => !t.pri) || fresh[0];
   if (!next) { const last = heard[heard.length - 1]; heard = []; next = order.find((t) => key(t) !== last && t.c !== save.lastCat) || order[0]; }
-  save.heard = [...heard, key(next)]; save.lastCat = next.c; store(); return next.l;
+  save.heard = [...heard, key(next)]; save.lastCat = next.c; save.sincePri = next.pri ? 0 : (save.sincePri ?? 2) + 1; store(); return next.l;
 }
 const hA = (text) => ({ text });
 const nextLiveIn = () => { const t = hToday(); for (const d of ["2026-12-10", "2026-12-15"]) if (d > t) return Math.round((new Date(d) - new Date(t)) / 864e5); return 0; };
