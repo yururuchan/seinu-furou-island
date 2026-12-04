@@ -13,7 +13,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#9fdcf0;font-family:"H
 #trial{display:none !important}
 #pop{position:fixed;left:50%;top:22%;transform:translateX(-50%);font-size:18px;font-weight:bold;color:#7a5313;background:#fffdf3;border:3px solid #e8b94a;border-radius:14px;padding:8px 16px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #fade{position:fixed;inset:0;background:#fffaf0;opacity:0;pointer-events:none;z-index:5}
-#talk{position:fixed;left:50%;top:64px;transform:translateX(-50%);max-width:86vw;background:#fffdf7;border:3px solid #f3a6bf;border-radius:16px;padding:10px 16px 10px 16px;font-size:15px;line-height:1.5;color:#5a4048;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;z-index:4}
+#talk{position:fixed;left:50%;top:var(--hudb,64px);transform:translateX(-50%);max-width:86vw;background:#fffdf7;border:3px solid #f3a6bf;border-radius:16px;padding:10px 16px 10px 16px;font-size:15px;line-height:1.5;color:#5a4048;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;z-index:4}
 
 body.inroom #talk{top:auto;bottom:112px}
 #talk{width:max-content} 
@@ -87,7 +87,7 @@ canvas{touch-action:none}
 #portpick{position:fixed;left:12px;top:190px;background:#e3f6f4;border:2px solid #7cc4bc;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:bold;color:#2f6b64;cursor:pointer;z-index:3;display:none}
 #ricofx{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at 50% 45%,#6b479000 30%,#4b2f7899 78%,#2c184fd9 100%)}
 #resagain{position:fixed;left:12px;top:126px;background:#e4f3ff;border:2px solid #8ab8e9;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:bold;color:#3a6a9a;cursor:pointer;z-index:9;display:none}
-#snd{position:fixed;left:12px;top:62px;background:#fffaf2;border:2px solid #ecc9a2;border-radius:999px;padding:3px 12px;font-size:12px;color:#7a5313;cursor:pointer;z-index:3}
+#snd{position:fixed;left:12px;top:72px;background:#fffaf2;border:2px solid #ecc9a2;border-radius:999px;padding:3px 12px;font-size:12px;color:#7a5313;cursor:pointer;z-index:3}
 
 
 #letter{position:fixed;inset:0;display:none;background:#5a3a2a50;z-index:9;align-items:center;justify-content:center}
@@ -153,7 +153,7 @@ body:has(#imag.on) .kaku,body:has(#imag.on) #trees,body:has(#imag.on) #snd,body:
 #photoClose{background:#fffaf2;color:#7a5313;border:2px solid #ecc9a2}
 #photoHint{color:#fff;font-size:13px;text-align:center}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:19;transition:opacity .45s}
-.kaku{position:fixed;left:12px;background:#ffe3ec;border:2px solid #e98aa8;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:bold;color:#a04a6a;cursor:pointer;z-index:9;touch-action:manipulation}
+.kaku{position:fixed;left:12px;max-width:calc(100vw - 24px);box-sizing:border-box;background:#ffe3ec;border:2px solid #e98aa8;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:bold;color:#a04a6a;cursor:pointer;z-index:9;touch-action:manipulation}
 
 body.honban #chbtn,body.honban #gpick,body.honban #resagain,body.honban #ricobtn,body.honban #portpick{display:none !important}
 #trees{position:fixed;left:12px;top:96px;background:#f1fbe8;border:2px solid #a9d08a;border-radius:999px;padding:3px 12px;font-size:12px;font-weight:bold;color:#4d7a35;z-index:2;display:none}
@@ -223,10 +223,10 @@ body.honban #chbtn,body.honban #gpick,body.honban #resagain,body.honban #ricobtn
 </div>
 
 <script>window.__HONBAN = true; window.__WORDS = {"1": ["a9d7739a72c7f69c5bb5859716fe37882fd8645354fecf93f269686edb84b0d4"], "2": ["c3d17a4f576acab18a3262f14de0f3e22a14163aac083509a8385fce7a9af4ab"], "3": ["1fece84353f4a32f2fd5437dbd9abd48acbc061a7889fa1403223da811a252ae"]};</script>
-<script src="shima_moke1.js?v=12041037"></script>
-<script src="shima_moke2.js?v=12041037"></script>
-<script src="shima_e.js?v=12041037"></script>
-<script src="shima_oto.js?v=12041037"></script>
+<script src="shima_moke1.js?v=12041352"></script>
+<script src="shima_moke2.js?v=12041352"></script>
+<script src="shima_e.js?v=12041352"></script>
+<script src="shima_oto.js?v=12041352"></script>
 <script>
 (function () {
   var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
@@ -239,7 +239,7 @@ window.addEventListener('load', function () { window.__pre = Object.keys(window.
 <div id="coin"><i></i><span id="cn">0</span></div>
 <div id="snd">♪ 音あり</div>
 <div id="photoBtn">📷</div><div id="flash"></div>
-<div id="photo"><img id="photoImg" alt="記念写真"><div class="row"><button id="photoShare">保存・送る</button><button id="photoClose">とじる</button></div><div id="photoHint">写真を長押ししても保存できるよ</div></div>
+<div id="photo"><img id="photoImg" alt="記念写真"><div class="row"><button id="photoShare">保存・シェア</button><button id="photoClose">とじる</button></div><div id="photoHint">写真を長押ししても保存できるよ</div></div>
 <div id="chbtn"></div>
 <div id="trees"></div>
 <div id="imag"><p></p><b></b></div><div id="hfade"></div>
@@ -248,7 +248,7 @@ window.addEventListener('load', function () { window.__pre = Object.keys(window.
 <div id="ricobtn"></div>
 <div id="portpick"></div>
 <div id="ricofx"></div>
-<div id="trial">お金のなる島 お試し版 12/04 10:37</div>
+<div id="trial">お金のなる島 お試し版 12/04 13:52</div>
 <div id="pop"></div>
 <div id="hint">矢印キー / WASD で歩く　Shiftで走る　Mで島全体　スマホは画面をなぞる</div>
 <div id="stick"><b></b></div>
@@ -1452,7 +1452,7 @@ function ricoLines() {
     RR("迷っているのね。<br><b>どの副業が自分に合うのか</b>。"), RS("そこまで…！<br>あの、こっち向いてもらっても…"),
     RR("…<b>まだ、その時ではないの。</b>"),
     RR("合うものは、<b>人によってちがう</b>わ。"),
-    RR("知りたければ、<b>公式LINE</b>に<b>生年月日</b>を。<br>分かれば<b>MBTI</b>もね。"),
+    RR("知りたければ、<b>公式LINE</b>に<br><b>生年月日</b>を送ってみて。"),
     ...(HONBAN && !save.mySeed ? [RR("それから…<br>これを、あなたに。"), { who: "　", face: "rico", text: "<b>あなたの種</b>を手に入れた！", item: { icon: "myseed", name: "あなたの種" } }, { ...RS("これは…ふつうの種とちがう？"), keepItem: true }, { ...RR("<b>あなただけの種</b>よ。<br>植える場所は…まだ教えられないわ。"), keepItem: true }] : []),
     RS("…やっぱり、こっちは<br>向かないんですね。"), RR("ふふ。"),
   ];
@@ -2070,7 +2070,7 @@ function placeBubble(who, h) {
   who.getWorldPosition(bv); bv.y += h; bv.project(camera);
   const x = (bv.x + 1) / 2 * innerWidth, y = (1 - bv.y) / 2 * innerHeight;
   const top = innerWidth < 600; bubble.classList.toggle("top", top);
-  if (top) { bubble.style.left = innerWidth / 2 + "px"; bubble.style.top = "60px";
+  if (top) { bubble.style.left = innerWidth / 2 + "px"; bubble.style.top = hudB + "px";
     bubble.style.setProperty("--tx", Math.max(24, Math.min(innerWidth - 56, x - 16)) + "px"); }
   else { const half = bubble.offsetWidth / 2 + 8; bubble.style.left = Math.max(half, Math.min(innerWidth - half, x)) + "px"; bubble.style.top = Math.max(bubble.offsetHeight + 60, y) + "px"; }
 }
@@ -2805,7 +2805,7 @@ function hStart() {
   if (hResumeAsk()) return;
   TREE.stage = hT(0) ? hT(0).st : 0; showTree(); hShowTrees(); if (save.resident) moveIn(save.resident); if (save.conceptDay === hToday() && !save.concept) hMounds(); hNewDay(true); hNext();
   hPosRestore();
-  if (KAKUNIN) setInterval(() => document.querySelectorAll(".kaku").forEach((e) => { e.style.visibility = chat.open ? "hidden" : "visible"; }), 150);
+  if (KAKUNIN) setInterval(() => document.querySelectorAll(".kaku").forEach((e) => { e.style.visibility = chat.open || +getComputedStyle(talk).opacity > 0 ? "hidden" : "visible"; }), 150);
   if (KAKUNIN) { const mk = (t, y, f) => { return;  const e = document.createElement("div"); e.className = "kaku"; e.style.top = y + "px"; e.textContent = t; document.body.appendChild(e); e.addEventListener("pointerdown", (ev) => ev.stopPropagation()); onTap(e, (ev) => { ev.stopPropagation(); f(); }); };
     mk("▶ 翌日へとぶ（確認用）", 128, () => { save.shift = (save.shift || 0) + 1; store(); location.reload(); });
 
@@ -3213,6 +3213,7 @@ function updateStory(dt) {
   act3El.style.display = holding ? "block" : "none";
   bagBtn.style.display = (freeHome || freeYard) && !holding && !bagEl.classList.contains("on") ? "block" : "none";
   photoBtn.style.display = freeYard && !holding && !bagEl.classList.contains("on") && !letterEl.classList.contains("on") && !photoEl.classList.contains("on") ? "block" : "none";
+  hudLayout();
   actEl.classList.toggle("ng", !!((freeHome && carry && !carryOK) || (freeYard && yCarry && !yOK) || want === "fwait" || want === "fnocan"));
   actKind = want;
   if (want) { if (actEl.style.display !== "block" || actEl.textContent !== label) { actEl.textContent = label; actEl.style.display = "block"; } } else if (actEl.style.display !== "none") actEl.style.display = "none";
@@ -3486,7 +3487,7 @@ function takePhoto() {
   photoFile = null; photoImg.dataset.name = `seinu_island_${d.join("")}.jpg`; c.toBlob((b) => { if (b) photoFile = new File([b], photoImg.dataset.name, { type: "image/jpeg" }); }, "image/jpeg", .92);
   flashEl.style.transition = "none"; flashEl.style.opacity = 1; requestAnimationFrame(() => { flashEl.style.transition = "opacity .45s"; flashEl.style.opacity = 0; });
   photoHint.textContent = PHOTO_PC ? "写真を右クリックしても保存できるよ" : "写真を長押ししても保存できるよ";
-  document.getElementById("photoShare").textContent = PHOTO_PC ? "保存する" : "保存・送る";
+  document.getElementById("photoShare").textContent = PHOTO_PC ? "保存する" : "保存・シェア";
   photoEl.classList.add("on");
 }
 photoBtn.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); takePhoto(); });
@@ -3495,8 +3496,18 @@ document.getElementById("photoClose").addEventListener("click", () => photoEl.cl
 document.getElementById("photoShare").addEventListener("click", async () => {
   if (PHOTO_PC) { const a = document.createElement("a"); a.href = photoImg.src; a.download = photoImg.dataset.name || "seinu_island.jpg"; document.body.appendChild(a); a.click(); a.remove(); photoHint.textContent = "ダウンロードに保存したよ"; return; }
   if (photoFile && navigator.canShare && navigator.canShare({ files: [photoFile] })) { try { await navigator.share({ files: [photoFile] }); } catch (e) {} return; }
-  photoHint.textContent = "ここでは送れないみたい…写真を長押しして保存してね";
+  photoHint.textContent = "ここではシェアできないみたい…写真を長押しして保存してね";
 });
+
+let hudB = 110;
+function hudLayout() {
+  const gB = goalEl.style.display === "block" ? goalEl.getBoundingClientRect().bottom : 0;
+  photoBtn.style.top = (gB ? gB + 10 : 12) + "px";
+  let b = document.getElementById("snd").getBoundingClientRect().bottom;
+  if (innerWidth < 600) b = Math.max(b, gB, photoBtn.style.display === "block" ? photoBtn.getBoundingClientRect().bottom : 0);
+  hudB = Math.round(b + 12); document.body.style.setProperty("--hudb", hudB + "px");
+  if (KAKUNIN) document.querySelectorAll("select.kaku").forEach((e) => { e.style.top = hudB + "px"; });
+}
 function camClear(tx, tz, cx, tz2) {
   const cz = tz2;
   if (distFromEdge(cx, cz) < -2) return false;
