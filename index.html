@@ -224,10 +224,10 @@ body.honban #chbtn,body.honban #gpick,body.honban #resagain,body.honban #ricobtn
 </div>
 
 <script>window.__HONBAN = true; window.__WORDS = {"1": ["a9d7739a72c7f69c5bb5859716fe37882fd8645354fecf93f269686edb84b0d4"], "2": ["c3d17a4f576acab18a3262f14de0f3e22a14163aac083509a8385fce7a9af4ab"], "3": ["1fece84353f4a32f2fd5437dbd9abd48acbc061a7889fa1403223da811a252ae"]};</script>
-<script src="shima_moke1.js?v=12050108"></script>
-<script src="shima_moke2.js?v=12050108"></script>
-<script src="shima_e.js?v=12050108"></script>
-<script src="shima_oto.js?v=12050108"></script>
+<script src="shima_moke1.js?v=12062252"></script>
+<script src="shima_moke2.js?v=12062252"></script>
+<script src="shima_e.js?v=12062252"></script>
+<script src="shima_oto.js?v=12062252"></script>
 <script>
 (function () {
   var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
@@ -249,7 +249,7 @@ window.addEventListener('load', function () { window.__pre = Object.keys(window.
 <div id="ricobtn"></div>
 <div id="portpick"></div>
 <div id="ricofx"></div>
-<div id="trial">お金のなる島 お試し版 12/05 01:08</div>
+<div id="trial">お金のなる島 お試し版 12/06 22:52</div>
 <div id="pop"></div>
 <div id="hint">矢印キー / WASD で歩く　Shiftで走る　Mで島全体　スマホは画面をなぞる</div>
 <div id="stick"><b></b></div>
@@ -2413,12 +2413,16 @@ function dailyLines(d, after) {
   return out;
 }
 function hDaily(after) {
-  const d = hToday(); if (save.dailyDay === d) return;
+  
+  const d = hToday();
+  if (save.dailyDay === d) { if (HONBAN && save.visitSeen !== d && DAILY[d] && DAILY[d].visit && PIER && portWho() && visitOK(d)) { save.visitSeen = d; store(); } return; }
   if (vn.open || chat.open || busy > 0 || trans || mode !== "island" || (goal && goal.act)) { setTimeout(hDaily, 1500); return; }
-  const L = dailyLines(d, after); save.dailyDay = d; store(); if (!L.length) return;
+  const L = dailyLines(d, after);
 
-  if (save.resident && save.aiDone && save.aiDay !== d) { if (save.aiUp) addCoins(aiNightCoins() + 30); else hAIShower(2, 50); }
-  const e = DAILY[d], vis = !!(e && e.visit && PIER && portWho() && visitOK(d)); const lost = ricoCardThere() && !save.ricoTold; talkScene(L, () => { if (vis) { save.visitSeen = d; ricoM.v = ""; store(); }
+  if (save.nightDay !== d) { save.nightDay = d; if (save.resident && save.aiDone && save.aiDay !== d) { if (save.aiUp) addCoins(aiNightCoins() + 30); else hAIShower(2, 50); } }
+  if (!L.length) { save.dailyDay = d; store(); return; }
+  store();
+  const e = DAILY[d], vis = !!(e && e.visit && PIER && portWho() && visitOK(d)); const lost = ricoCardThere() && !save.ricoTold; talkScene(L, () => { save.dailyDay = d; store(); if (vis) { save.visitSeen = d; ricoM.v = ""; store(); }
     if (lost) { save.ricoTold = true; store(); setGoal({ text: "桟橋の<b>忘れ物</b>を見に行ってみよう", at: [PIER.x, PIER.z0 - 1], until: 20 }); } if (hRicoDue()) { ricoCall(); return; } if (ricoBackDue()) { ricoBackCall(); return; } if (hRightDue()) { setGoal({ text: "もちものの<b>見てもらう券</b>を使ってみよう", until: 20 }); return; } if (e && e.visit && PIER && portToday()) setGoal({ text: "桟橋に<b>行ってみよう</b>", at: [PIER.x, PIER.z0 - 1], until: 15 }); });
 }
 
