@@ -224,10 +224,10 @@ body.honban #chbtn,body.honban #gpick,body.honban #resagain,body.honban #ricobtn
 </div>
 
 <script>window.__HONBAN = true; window.__WORDS = {"1": ["a9d7739a72c7f69c5bb5859716fe37882fd8645354fecf93f269686edb84b0d4"], "2": ["c3d17a4f576acab18a3262f14de0f3e22a14163aac083509a8385fce7a9af4ab"], "3": ["1fece84353f4a32f2fd5437dbd9abd48acbc061a7889fa1403223da811a252ae"]};</script>
-<script src="shima_moke1.js?v=12062252"></script>
-<script src="shima_moke2.js?v=12062252"></script>
-<script src="shima_e.js?v=12062252"></script>
-<script src="shima_oto.js?v=12062252"></script>
+<script src="shima_moke1.js?v=12062308"></script>
+<script src="shima_moke2.js?v=12062308"></script>
+<script src="shima_e.js?v=12062308"></script>
+<script src="shima_oto.js?v=12062308"></script>
 <script>
 (function () {
   var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
@@ -249,7 +249,7 @@ window.addEventListener('load', function () { window.__pre = Object.keys(window.
 <div id="ricobtn"></div>
 <div id="portpick"></div>
 <div id="ricofx"></div>
-<div id="trial">お金のなる島 お試し版 12/06 22:52</div>
+<div id="trial">お金のなる島 お試し版 12/06 23:08</div>
 <div id="pop"></div>
 <div id="hint">矢印キー / WASD で歩く　Shiftで走る　Mで島全体　スマホは画面をなぞる</div>
 <div id="stick"><b></b></div>
@@ -1570,7 +1570,7 @@ function ricoMode() { // here いる / gone 帰った / back また現れた / "
   return ricoM.v;
 }
 const ricoHere = () => HONBAN ? ((m) => m === "here" || (m === "back" && save.ricoBackCall === hToday()) || (m === "kou" && save.visitSeen === hToday()))(ricoMode()) : save.rico >= 1 && portToday() === "rico";
-function ricoBackCall() { rico.wait = 0; save.ricoBackCall = hToday(); store(); talkScene(RICO_BACK_CALL, () => setGoal({ rico2: true, text: "<b>港</b>に行ってみよう", at: [PIER.x, PIER.z0 - 1], mh: 1.5 })); }
+function ricoBackCall() { rico.wait = 0; talkScene(RICO_BACK_CALL, () => { save.ricoBackCall = hToday(); store(); setGoal({ rico2: true, text: "<b>港</b>に行ってみよう", at: [PIER.x, PIER.z0 - 1], mh: 1.5 }); }); }
 const ricoBackDue = () => HONBAN && ricoMode() === "back" && save.ricoBackCall !== hToday();
 function ricoTick(dt, idle) {
   if (!PIER) return;
@@ -2301,7 +2301,7 @@ function hNext() {
   if (!save.storm) { if ((save.logins || 1) >= 2) hStorm(); else if (hMany()) hNight(hStorm); return; }
   if (save.storm === 1) { hReplant(); return; }
   if (save.storm === 2) { save.storm = 3; save.stormDoneDay = hToday(); store(); talkScene(H_BACK, () => hDaily(true)); return; }
-  if (save.storm === 3) { if (hAIDue()) hAIStart(); else if (hConceptDue()) hConcept(); else if (save.dailyDay === hToday() && hRicoDue()) ricoCall(); else hDaily(); }
+  if (save.storm === 3) { if (hAIDue()) hAIStart(); else if (hConceptDue()) hConcept(); else if (save.dailyDay === hToday() && hRicoDue()) ricoCall(); else if (save.dailyDay === hToday() && ricoBackDue()) ricoBackCall(); else hDaily(); }
 }
 const H_WIND = [{ who: "せいぬ", face: "seinu_kangae", text: "ゆうべは、すごい風だったなぁ…" }, { who: "せいぬ", text: "島のみんなは、大丈夫かな？<br>ちょっと<b>見てまわろう</b>。" }];
 let hRoam = false, hStormGo = false;
@@ -2698,15 +2698,18 @@ function ticketRow() {
   const right = mode !== "island" ? gray("島で使おう") : !save.concept ? gray("もう少しあとで") : save.rightN ? gray("使ったよ") : '<button data-t="1">使う</button>';
   return '<h3>ゆるるに見てもらう券</h3><div class="row"><span>見てもらう券</span>' + right + '</div><div style="height:14px"></div>';
 }
-function useTicket() { if (!hRightDue()) return; if (goal && !goal.act && !goal.plant) setGoal(null); hRight(); }
+let rightBusy = false;
+function useTicket() { if (!hRightDue() || rightBusy) return; if (goal && !goal.act && !goal.plant) setGoal(null); hRight(); }
 function hRight() {
   if (vn.open || chat.open || busy > 0 || trans || mode !== "island" || (goal && goal.act)) { setTimeout(() => hNext(), 1500); return; }
-  const p = hRightSpot(); if (p === null) return; save.rightDay = hToday(); store();
-  const first = !save.rightN; save.rightN = (save.rightN || 0) + 1; store();
+  
+  const p = hRightSpot(); if (p === null || rightBusy) return; rightBusy = true;
+  const first = !save.rightN;
   talkScene([{ text: "さっそく、<b>育つ場所</b>を<br>見てあげるね！" }, { face: "yururu_naisho", text: "ちょっと待ってね…" }], () => { hGlow(true, p); thudSound(); setTimeout(() => talkScene([
     { face: "yururu_yorokobi", text: "あった！<br>今日は、<b>ここ</b>が光ってる！" },
     { text: "<b>あんていのたね</b>を手に入れた！", who: "　", item: { icon: "seed", name: "あんていのたね" } },
   ], () => hPlant(p, "<b>光っているところ</b>に、種を植えよう", () => {
+    save.rightDay = hToday(); save.rightN = (save.rightN || 0) + 1; rightBusy = false; store();
     const tr = hT(p); setTimeout(() => { tr.st = 2; store(); hShowTrees(true); hCoins(3); }, 900);
     setTimeout(() => { const n = hAliveTrees().length; talkScene([
       { face: "yururu_yorokobi", text: `これで<b>${n}本</b>だね！` },
