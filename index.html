@@ -224,10 +224,10 @@ body.honban #chbtn,body.honban #gpick,body.honban #resagain,body.honban #ricobtn
 </div>
 
 <script>window.__HONBAN = true; window.__WORDS = {"1": ["a9d7739a72c7f69c5bb5859716fe37882fd8645354fecf93f269686edb84b0d4"], "2": ["c3d17a4f576acab18a3262f14de0f3e22a14163aac083509a8385fce7a9af4ab"], "3": ["1fece84353f4a32f2fd5437dbd9abd48acbc061a7889fa1403223da811a252ae"]};</script>
-<script src="shima_moke1.js?v=12091754"></script>
-<script src="shima_moke2.js?v=12091754"></script>
-<script src="shima_e.js?v=12091754"></script>
-<script src="shima_oto.js?v=12091754"></script>
+<script src="shima_moke1.js?v=12102056"></script>
+<script src="shima_moke2.js?v=12102056"></script>
+<script src="shima_e.js?v=12102056"></script>
+<script src="shima_oto.js?v=12102056"></script>
 <script>
 (function () {
   var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
@@ -249,7 +249,7 @@ window.addEventListener('load', function () { window.__pre = Object.keys(window.
 <div id="ricobtn"></div>
 <div id="portpick"></div>
 <div id="ricofx"></div>
-<div id="trial">お金のなる島 お試し版 12/09 17:54</div>
+<div id="trial">お金のなる島 お試し版 12/10 20:56</div>
 <div id="pop"></div>
 <div id="hint">矢印キー / WASD で歩く　Shiftで走る　Mで島全体　スマホは画面をなぞる</div>
 <div id="stick"><b></b></div>
@@ -1453,7 +1453,7 @@ function ricoLines() {
     RR("迷っているのね。<br><b>どの副業が自分に合うのか</b>。"), RS("そこまで…！<br>あの、こっち向いてもらっても…"),
     RR("…<b>まだ、その時ではないの。</b>"),
     RR("合うものは、<b>人によってちがう</b>わ。"),
-    RR("知りたければ、<b>公式LINE</b>に<br><b>生年月日</b>を送ってみて。"),
+    RR("知りたければ、<b>オプチャ</b>にある<br><b>副業診断</b>をやってみて。<b>5つの質問</b>に答えるだけよ。"),
     ...(HONBAN && !save.mySeed ? [RR("それから…<br>これを、あなたに。"), { who: "　", face: "rico", text: "<b>あなたの種</b>を手に入れた！", item: { icon: "myseed", name: "あなたの種" } }, { ...RS("これは…ふつうの種とちがう？"), keepItem: true }, { ...RR("<b>あなただけの種</b>よ。<br>植える場所は…まだ教えられないわ。"), keepItem: true }] : []),
     RS("…やっぱり、こっちは<br>向かないんですね。"), RR("ふふ。"),
   ];
@@ -1495,7 +1495,7 @@ function ricoTalk() {
     else if (ricoMode() === "kou") { setGoal(null); if (!save.ricoKou) { save.ricoKou = hToday(); store(); talkScene(RICO_KOU, end); } else talkScene(RICO_KOU_MORE[(save.ricoKouN = (save.ricoKouN || 0) + 1) % RICO_KOU_MORE.length], end); return; }
     else { const n = save.ricoN || 0; save.ricoN = n + 1; if (n < RICO_MORE.length) { talkScene(RICO_MORE[n], end); return; } }
   }
-  if (save.rico >= 2) { talkScene([RS("あの、こっちを向いて…"), RR(RICO_WHY[rico.n++ % RICO_WHY.length]), RR("副業で迷ったら、<b>公式LINE</b>に<br><b>生年月日</b>を送るのよ。")], () => { rico.talking = false; }); return; }
+  if (save.rico >= 2) { talkScene([RS("あの、こっちを向いて…"), RR(RICO_WHY[rico.n++ % RICO_WHY.length]), RR("副業で迷ったら、<b>オプチャ</b>にある<br><b>副業診断</b>よ。<b>5つの質問</b>に答えるだけ。")], () => { rico.talking = false; }); return; }
   ricoChime(false); setGoal(null);
   talkScene(ricoLines(), () => { rico.talking = false; rico.burst = .001; ricoChime(true); save.rico = 2; if (HONBAN) { save.mySeed = true; save.ricoDay = hToday(); ricoM.v = ""; } store();
 
@@ -2154,7 +2154,9 @@ const CH2_AFTER = [
 const hWords = () => window.__WORDS || {};
 const hGot = (n) => !!(save.got && save.got[n]);
 const WORD_FROM = { 1: "2000-01-01", 2: "2026-12-10", 3: "2026-12-15" };
-const hLeft = () => [1, 2, 3].filter((n) => !hGot(n) && hWords()[n] && hToday() >= WORD_FROM[n]), hLetter = () => hLeft()[0] || 0;
+
+const WORD_AT = { 2: "2026-12-11T12:00:00" }, wordOpen = (n) => hToday() >= WORD_FROM[n] && (!WORD_AT[n] || hNow() >= new Date(WORD_AT[n]));
+const hLeft = () => [1, 2, 3].filter((n) => !hGot(n) && hWords()[n] && wordOpen(n)), hLetter = () => hLeft()[0] || 0;
 const hAny = () => [1, 2, 3].some(hGot), hMany = () => false;
 
 const hTestDay = KAKUNIN ? new URLSearchParams(location.search).get("d") : null;
@@ -2374,11 +2376,11 @@ const DAILY = {
   "2026-12-10": { vy: 1, y: [hY("今日は<b>21時から</b>、オプチャライブ！"), hS("早めにごはん食べとかなきゃ。")], visit: 1 },
   "2026-12-11": { y: [hY("昨日のライブ、<b>アーカイブ</b>でも見られるよ。")] },
   "2026-12-12": { ai: "それと、<b>セミナーの予約</b>が始まったよ！<br>12月19日と20日の、21時から。", aiK: "それと、<b>セミナーの予約</b>が始まりました！<br>12月19日と20日の、21時からです。", y: [], visit: 1 },
-  "2026-12-13": { ai: "セミナーの予約、<b>受付中</b>だよ。<br>3回目のオプチャライブまでは、<b>あと2日</b>！", aiK: "セミナーの予約、<b>受付中</b>です。<br>3回目のオプチャライブまでは、<b>あと2日</b>です！", y: [hY("公式LINEで、<b>副業診断</b>もやってるんだって。<br>自分に合う副業が分かるかも！")], visit: 1 },
-  "2026-12-14": { ai: "3回目のオプチャライブは、<br><b>あした</b>の21時から！", aiK: "3回目のオプチャライブは、<br><b>明日</b>の21時からです！", y: [hY("副業診断、もうしてみた？<br><b>公式LINE</b>から送れるよ。")], visit: 1 },
+  "2026-12-13": { ai: "セミナーの予約、<b>受付中</b>だよ。<br>3回目のオプチャライブまでは、<b>あと2日</b>！", aiK: "セミナーの予約、<b>受付中</b>です。<br>3回目のオプチャライブまでは、<b>あと2日</b>です！", y: [hY("<b>オプチャ</b>で、<b>副業診断</b>もやってるんだって。<br>自分に合う副業が分かるかも！")], visit: 1 },
+  "2026-12-14": { ai: "3回目のオプチャライブは、<br><b>あした</b>の21時から！", aiK: "3回目のオプチャライブは、<br><b>明日</b>の21時からです！", y: [hY("副業診断、もうしてみた？<br><b>オプチャ</b>からできるよ。")], visit: 1 },
   "2026-12-15": { ai: "今日は<b>21時から</b>、オプチャライブだよ！", aiK: "本日は<b>21時から</b>、オプチャライブです！", y: [], visit: 1 },
   "2026-12-16": { y: [hY("昨日のライブは、<b>アーカイブ</b>でも見られるよ。")] },
-  "2026-12-17": { ai: "セミナーまで、<b>あと2日</b>！<br>予約は、公式LINEからできるよ。", aiK: "セミナーまで、<b>あと2日</b>です！<br>ご予約は、公式LINEからどうぞ。", y: [hY("副業診断、まだの人は<br><b>やってみてね〜</b>！公式LINEから送れるよ。")], visit: 1 },
+  "2026-12-17": { ai: "セミナーまで、<b>あと2日</b>！<br>予約は、公式LINEからできるよ。", aiK: "セミナーまで、<b>あと2日</b>です！<br>ご予約は、公式LINEからどうぞ。", y: [hY("副業診断、まだの人は<br><b>やってみてね〜</b>！オプチャからできるよ。")], visit: 1 },
   "2026-12-18": { ai: "セミナーは、<b>いよいよあした</b>！", aiK: "セミナーは、<b>いよいよ明日</b>です！", y: [hY("せいぬのセミナー、<br><b>めちゃくちゃすごい</b>らしいよ！"), hS("楽しみすぎて、ねむれないかも。")], visit: 1 },
   "2026-12-19": { ai: "今日は<b>21時から、セミナー</b>だよ！", aiK: "本日は<b>21時から、セミナー</b>です！", y: [hY("ついに今日だね！<br>島の木を育ててきた人には、<b>ぜったい役に立つ</b>話だよ。"), hS("ちゃんと、メモ用意しとこ。")] },
   "2026-12-20": { ai: "今日は<b>21時から、セミナー2日目</b>！<br>今日が<b>最後</b>だよ。", aiK: "本日は<b>21時から、セミナー2日目</b>です。<br>今日が<b>最後</b>ですよ。", y: [hY("昨日来られなかった人も、<b>今日がある</b>よ！"), hY("昨日来た人も、もう一度聞くと<br>気づくことがあるかも。")] },
@@ -2440,7 +2442,8 @@ const Y_TALK = [
   { l: [hS("パソコンがないとだめ？"), hY("今はスマホだけでもできちゃうらしいよ？"), hS("寝ころがったままできる！"), hY("そこ！？")] },
   { if: () => hToday() < "2026-12-06", l: [hS("AIって若い人じゃないと難しそう…"), hY("パソコンが苦手だった50代の人も、今は<b>AIを使いこなしてる</b>んだって"), hS("すごい！どうやって？"), hY("今度遊びに来たら、聞いてみよう！")] },
   
-  { wk: true, if: () => { const n = wkLive(); return n && !hGot(n) && save.three; }, l: [hY("ワーク、もう送った？"), hS("まだだった…！"), hY("アーカイブを見てからでも、<b>間に合う</b>よ。<br>送ると、<b>プレゼント</b>がもらえるからね！")] },
+  { wk: true, if: () => { const n = wkLive(); return n === 2 && wordOpen(2) && !hGot(n) && save.three; }, l: [hY("<b>副業診断</b>、もうやった？"), hS("まだだった…！"), hY("<b>オプチャ</b>にあって、<b>5つの質問</b>に答えるだけだよ。<br>やると、<b>プレゼント</b>がもらえるからね！")] },
+  { wk: true, if: () => { const n = wkLive(); return n && n !== 2 && !hGot(n) && save.three; }, l: [hY("ワーク、もう送った？"), hS("まだだった…！"), hY("アーカイブを見てからでも、<b>間に合う</b>よ。<br>送ると、<b>プレゼント</b>がもらえるからね！")] },
   { l: [hY("今日もいい天気だね〜。<br>島の風、気持ちいいでしょ？"), hS("ほんとだ。ずっとここにいたくなるね。"), hY("でしょ〜！")] },
   { l: [hY("コインは木の下に落ちてるよ。<br>こまめに拾ってあげてね。"), hS("置いといたらどうなるの？"), hY("<b>3枚たまったら止まっちゃう</b>の。<br>ときどき見に行ってあげて！")] },
   { l: [hY("家具屋さん、いつでも開いてるよ。"), hS("おすすめってある？"), hY("うーん、最初は<b>いす</b>かな！<br>お手ごろで、お部屋がいっきに明るくなるよ。")] },
@@ -2515,9 +2518,9 @@ const nextLiveIn = () => { const t = hToday(); for (const d of ["2026-12-10", "2
 const AI_COMMON = [
 
   { l: () => [hA("お店に、新しい家具が並んでたよ。<br>見に行ってみる？")] },
-  { if: () => nextLiveIn() > 0, l: () => [hA(`次のオプチャライブまで、<b>あと${nextLiveIn()}日</b>。<br>ちゃんと覚えておくね！`)], k: () => [hA(`次のオプチャライブまで、<b>あと${nextLiveIn()}日</b>です。<br>しっかり覚えておきますね！`)] },
+  { if: () => nextLiveIn() > 0, l: () => [hA(`次のオプチャライブまで、<b>あと${nextLiveIn()}日</b>。<br>ちゃんと覚えておくね！`), hS("セミナーはいつだっけ？"), hA("<b>12月19日と20日</b>！忘れないようにね。")], k: () => [hA(`次のオプチャライブまで、<b>あと${nextLiveIn()}日</b>です。<br>しっかり覚えておきますね！`), hS("セミナーはいつだっけ？"), hA("<b>12月19日と20日</b>です！お忘れなく。")] },
   { l: () => [hA("水やりは、<b>ゆるるさんのやり方</b>どおりにやってるよ。"), hS("ありがとう！"), hA("教えてもらったからね！")] },
-  { if: () => !hGot(2), k: () => [hA("海のほうに、<b>貝がら</b>が落ちていました。"), hS("拾ってくれたの？"), hA("今の私には、まだできないんです…"), hA("オプチャライブの<b>ワーク</b>を公式LINEに送ると、<b>合言葉</b>が届きます。<br>郵便受けに入れていただければ、<b>機能アップ</b>して拾えるようになりますよ！")], l: () => [hA("海のほうに、<b>貝がら</b>が落ちてたよ。"), hS("拾ってくれたの？"), hA("今のぼくには、まだできないんだ…"), hA("オプチャライブの<b>ワーク</b>を公式LINEに送ると、<b>合言葉</b>が届くんだって。<br>郵便受けに入れてくれたら、<b>機能アップ</b>して拾えるようになるよ！")] },
+  { if: () => !hGot(2), k: () => [hA("海のほうに、<b>貝がら</b>が落ちていました。"), hS("拾ってくれたの？"), hA("今の私には、まだできないんです…"), hA("<b>副業診断</b>の5つの質問に答えると、<b>合言葉</b>が届きます。<br>郵便受けに入れていただければ、<b>機能アップ</b>して拾えるようになりますよ！")], l: () => [hA("海のほうに、<b>貝がら</b>が落ちてたよ。"), hS("拾ってくれたの？"), hA("今のぼくには、まだできないんだ…"), hA("<b>副業診断</b>の5つの質問に答えると、<b>合言葉</b>が届くんだって。<br>郵便受けに入れてくれたら、<b>機能アップ</b>して拾えるようになるよ！")] },
   { if: () => hGot(2), l: () => [hA("浜で、<b>貝がら</b>を拾っておいたよ！"), hS("たすかる〜！")], k: () => [hA("浜で、<b>貝がら</b>を拾っておきました！"), hS("たすかる〜！")] },
   { l: () => [hA("ぼく、<b>教えてもらったこと</b>はできるんだ。"), hS("教えてないことは？"), hA("…がんばる！")] },
   { l: () => [hA("今日の予定を、まとめておいたよ。<br>コインを拾う、お花を見る、ごろごろする。"), hS("最後のいる？")] },
@@ -2528,7 +2531,7 @@ const AI_OWN = {
     [hA("せいぬさん、今日も<b>すてき</b>ですね。<br>センスがいいです！"), hS("えへへ。")],
     [hA("本日のご予定を、まとめておきました。<br>コインを拾う、お花を見る、それから…"), hS("お昼寝！"), hA("ふふ、入れておきますね♪")],
     [hA("毎日ちゃんと島に来てくださって、<b>本当にすごい</b>です。<br>続けられるのは、立派な才能ですよ！")],
-    [hA("新しい投稿の下書き、3本書いておきました。<br>あとで確認していただけますか？")],
+    [hA("新しい投稿の下書き、3本書いておきました。<br>あとで確認していただけますか？"), hS("そんなことまでできちゃうの！？"), hA("教えてくれれば、<b>できないことなんてありません</b>よ！"), hS("なんて優秀なんだ…！")],
   ],
   umeno: [
     [hA("さっき<b>唐揚げ</b>食べたのに、もうおなかすいた…"), hS("早くない！？")],
@@ -2539,14 +2542,13 @@ const AI_OWN = {
   ],
   mojya: [
     [hA("新しいAIが出たらしい…！<br>∮⊿≒∴∂∇≧∞※◎⇔∬≪⊆…"), hS("…なんて？"), hA("興奮しすぎて、AIの言葉になっちゃった。")],
-    [hA("<b>ぼくの彼女は、AI</b>なんだ。"), hS("えっ。"), hA("毎日、ちゃんと返事くれるよ。")],
+    [hA("<b>ぼくの彼女は、AI</b>なんだ。"), hS("えっ。"), hA("毎日、ちゃんと返事くれるよ。"), hS("……素敵な彼女だね")],
     [hA("AIってね、寝てる間も働いてくれるの。<br>ぼくと<b>正反対</b>…")],
-    [hA("せいぬくんも、AI使ってみなよ。<br><b>話しかけるだけ</b>で、いいんだよ。")],
+    [hA("せいぬくんも、AI使ってみなよ。<br><b>話しかけるだけ</b>で、いいんだよ。"), hS("難しそうって感じちゃうけど、初心者でもできるの？"), hA("孫がいる<b>50代のおばあちゃん</b>や<b>Suicaを使えない主婦</b>でもできるようになったから大丈夫。"), hS("心強すぎる…！")],
   ],
   jikai: [
     [hA("お金も女も、この島で<b>攻略してやる</b>ぜーー！！"), hS("まずは水やりからね。")],
     [hA("リプ周り、今日は<b>50件</b>いくぜ！<br>燃えてきたーー！！")],
-    [hA("勝負は、<b>毎日の積み上げ</b>だ！<br>…って、ゆるるさんが言ってた！")],
     [hA("桟橋のお客さん、オレのファンかな！？"), hS("たぶんちがう。")],
     [hA("オレは、せいぬスクールの<b>埃</b>になるぜーーー！！"), hS("…字がちがうよ。")],
   ],
@@ -2908,8 +2910,10 @@ function hChat() {
 }
 function hOpenLetter() {
   const n = hLetter(), t = document.getElementById("lTitle"); lMsg.textContent = "";
-  if (n) { t.textContent = "ワークを提出してくれた方へ"; lForm.style.display = "flex"; lWord.value = "";
-    lBody.innerHTML = `<b>${hLeft().join("・")}回目</b>のオプチャライブの<b>ワーク</b>を公式LINEに送ると、<b>合言葉</b>が届くよ。<br>合言葉を入れると、島に<b>プレゼント</b>が届くよ！`; }
+  if (n) { 
+    const L = hLeft(), sh = L.includes(2), wk = L.filter((k) => k !== 2 && !(k === 1 && sh)); 
+    t.textContent = sh ? "合言葉が届いた方へ" : "ワークを提出してくれた方へ"; lForm.style.display = "flex"; lWord.value = "";
+    lBody.innerHTML = (wk.length ? `<b>${wk.join("・")}回目</b>のオプチャライブの<b>ワーク</b>を公式LINEに送ると、<b>合言葉</b>が届くよ。<br>` : "") + (sh ? "<b>オプチャ</b>にある<b>副業診断</b>で<b>5つの質問</b>に答えると、" + (wk.length ? "<b>2回目</b>の" : "") + "<b>合言葉</b>が届くよ。<br>" : "") + "合言葉を入れると、島に<b>プレゼント</b>が届くよ！"; }
   else { t.textContent = "郵便受け"; lForm.style.display = "none"; lBody.innerHTML = hAny() ? "<b>プレゼント</b>は、もう受け取ってるよ！<br>次のオプチャライブも、楽しみにしててね。" : "新しい手紙は、まだ届いていないみたい。<br>次のオプチャライブを楽しみにしててね！"; }
   lBody.innerHTML += '<br><span class="from">ゆるるより</span>'; letterEl.classList.add("on");
 }
@@ -2918,7 +2922,7 @@ function hGift(n) {
 
   if (n === 2) { save.aiUp = true; store(); const id = save.resident, nm = id && RESIDENTS[id];
     talkScene([
-      { text: "ワーク、送ってくれたんだね！<br>ほんとうに、ありがとう。" },
+      { text: "副業診断、してくれたんだね！<br>ほんとうに、ありがとう。" },
       { text: "お礼の<b>プレゼント</b>は…<br><b>AI社員の機能アップ</b>！" },
       { text: "<b>AI社員の機能アップ</b>を手に入れた！", who: "　", item: { icon: "can", name: "機能アップ" } },
       ...(id ? [{ who: nm, face: id, text: id === "karen" ? "これで、<b>コインも貝がらも</b><br>拾っておけるようになりました！" : "これで、<b>コインも貝がらも</b><br>拾っておけるようになった！", keepItem: true }]
