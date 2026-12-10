@@ -224,10 +224,10 @@ body.honban #chbtn,body.honban #gpick,body.honban #resagain,body.honban #ricobtn
 </div>
 
 <script>window.__HONBAN = true; window.__WORDS = {"1": ["a9d7739a72c7f69c5bb5859716fe37882fd8645354fecf93f269686edb84b0d4"], "2": ["c3d17a4f576acab18a3262f14de0f3e22a14163aac083509a8385fce7a9af4ab"], "3": ["1fece84353f4a32f2fd5437dbd9abd48acbc061a7889fa1403223da811a252ae"]};</script>
-<script src="shima_moke1.js?v=12102056"></script>
-<script src="shima_moke2.js?v=12102056"></script>
-<script src="shima_e.js?v=12102056"></script>
-<script src="shima_oto.js?v=12102056"></script>
+<script src="shima_moke1.js?v=12102107"></script>
+<script src="shima_moke2.js?v=12102107"></script>
+<script src="shima_e.js?v=12102107"></script>
+<script src="shima_oto.js?v=12102107"></script>
 <script>
 (function () {
   var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
@@ -249,7 +249,7 @@ window.addEventListener('load', function () { window.__pre = Object.keys(window.
 <div id="ricobtn"></div>
 <div id="portpick"></div>
 <div id="ricofx"></div>
-<div id="trial">お金のなる島 お試し版 12/10 20:56</div>
+<div id="trial">お金のなる島 お試し版 12/10 21:07</div>
 <div id="pop"></div>
 <div id="hint">矢印キー / WASD で歩く　Shiftで走る　Mで島全体　スマホは画面をなぞる</div>
 <div id="stick"><b></b></div>
@@ -3045,6 +3045,12 @@ function moveIn(id, intro) {
   resident.home = [d.x + out.x * 1.0, d.z + out.z * 1.0]; resident.state = intro ? "intro" : "home"; resident.wait = 3;
   emptyHouse.remove(emptyHouse.userData.sign); const sg = sign("AI社員 " + RESIDENTS[id] + "の家", 0, .1, 2.2); emptyHouse.add(sg); emptyHouse.userData.sign = sg;
 }
+function resFlower() {
+  if (resident.lesson || resident.first || resident.fetching || (HONBAN && !save.aiDone)) return null;
+  let best = null, bd = 1e9;
+  for (const g of flowerObjs) { const f = g.userData.f; if (f.s >= 3 || flowerWet(f)) continue; const d = Math.hypot(f.x - WATER_SPOT[0], f.z - WATER_SPOT[1]); if (d < bd) { bd = d; best = g; } }
+  return best;
+}
 const WATER_SPOT = [.95, .2];
 const resCan = new THREE.Group(), resCanTilt = new THREE.Group(); resCan.add(resCanTilt); resCan.visible = false; scene.add(resCan);
 function residentRoute(toTree) { const r = [resident.home, [5, 2.5], [0, 2], WATER_SPOT]; return toTree ? r.slice(1) : r.slice(0, 3).reverse(); }
@@ -3060,7 +3066,7 @@ function updateResident(dt) {
   else if (resident.state === "intro") rplay(idleName);
   else if (resident.state === "home" || resident.state === "rest") {
     rplay(idleName); resident.wait -= dt;
-    if (resident.wait <= 0) { resident.state = resident.state === "home" ? "toTree" : "toHome"; resident.path = residentRoute(resident.state === "toTree"); }
+    if (resident.wait <= 0) { const fl = resident.state === "rest" && resFlower(); if (fl) { const f = fl.userData.f, d = Math.hypot(f.x, f.z - 2) || 1; resident.fTarget = fl; resident.waterAt = [f.x, f.z]; resident.state = "toTree"; resident.arrive = "water"; resident.path = [[0, 2], [f.x - f.x / d * .8, f.z - (f.z - 2) / d * .8]]; } else { resident.state = resident.state === "home" ? "toTree" : "toHome"; resident.path = residentRoute(resident.state === "toTree"); } }
   } else if (resident.state === "toTree" || resident.state === "toHome") {
     const [tx, tz] = resident.path[0], vx = tx - P.x, vz = tz - P.z, l = Math.hypot(vx, vz);
     if (l < .1) { if (resident.fetching) fetchPick(P); resident.path.shift(); if (!resident.path.length) { if (resident.state === "toTree") { resident.state = resident.arrive || "water"; resident.arrive = null; resident.wait = 2.6; } else { resident.state = "home"; resident.wait = 8 + Math.random() * 6; } } }
@@ -3085,7 +3091,7 @@ function updateResident(dt) {
       const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
       resCanTilt.rotation.x = .9 * ss(.5, 1.1, T) * (1 - ss(1.9, 2.4, T));
     }
-    if (!resident.splashed && T > .9) { resident.splashed = true; splash(resident.waterAt || spots.tree, resident.lesson === 2 ? 4 : 18); }
+    if (!resident.splashed && T > .9) { resident.splashed = true; splash(resident.waterAt || spots.tree, resident.lesson === 2 || resident.fTarget ? 4 : 18); }
     if (resident.wait <= 0) {
       resident.splashed = false; resident.sounded = false; resident.state = "rest"; resident.wait = 3;
       if (resident.lesson === 1 || resident.lesson === 2) { const L = resident.lesson; resident.state = "watch"; lessonDone(L); }
@@ -3093,6 +3099,9 @@ function updateResident(dt) {
       else if (resident.first) {
         resident.first = false; TREE.stage = 3; showTree(true); save.done[3] = true; store(); setGoal(null);
         const nm = RESIDENTS[resident.id]; setTimeout(() => talkScene(CH3_AFTER(nm, resident.id), () => setGoal({ text: "大きくなった木の<b>コインを拾おう</b>", until: 8 })), 1100);
+      } else if (resident.fTarget) {
+        const fl = resident.fTarget, f = fl.userData.f; resident.fTarget = null; resident.waterAt = null;
+        if (f.s < 3 && !flowerWet(f)) { f.s = Math.min(3, f.s + 1); f.w = f.s < 3 ? Date.now() : 0; store(); flowerLook(fl); }
       } else {
 
         resident.report = resident.report || { water: 0, coins: 0 }; resident.report.water++; resident.report.coins += 100;
@@ -3569,7 +3578,7 @@ document.addEventListener("touchmove", (e) => { if ((e.touches.length > 1 || (e.
 
 const fitView = () => { const w = document.documentElement.clientWidth || innerWidth, h = document.documentElement.clientHeight || innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); };
 addEventListener("resize", fitView);
-window.__island = { player, yururu, addCoins, doorWorld, switchTo, takeOut, ROOM, get coins() { return coins; }, get mode() { return mode; }, get owned() { return owned; }, get placed() { return Object.keys(placed); }, TREE, showTree, get carry() { return carry; }, footprint, canPlace, carryHit, get placedPos() { const r = {}; for (const k in placed) r[k] = [+placed[k].position.x.toFixed(2), +placed[k].position.z.toFixed(2), +placed[k].rotation.y.toFixed(2)]; return r; }, get save() { return save; }, groundY, grassM, sandM, colliders, islandHit, pickups, resident, EYEBAR, get seinuHead() { return seinuHead; }, get yHead() { return yururu.getObjectByName('mixamorigHead'); }, play, get save() { return save; }, get vn() { return vn; }, get goal() { return goal; }, muteTest: (v) => { if (v !== undefined) { muteStage = v; muteTag = null; } muteTrick(true); return muteState; }, get muteInfo() { return { muteState, muteStage, paused: muteTag && muteTag.paused, play: muteTag && muteTag.currentTime }; }, shopHit, ITEMS, SEEDS_N: () => save.seeds, doAct, tapVN, startChat, hNewDay, hToday, hNext, pickChat, ricoMode, dailyLines, hResTalk, incYesterday, fitBr, vnCap, bubCap, get hCam() { return hCam; }, occ: () => occluders.map((o) => [+o.x.toFixed(1), +o.z.toFixed(1), +o.a.toFixed(2), !!o.solid]), H_SPOTS, get hObjs() { return Object.fromEntries(Object.entries(hObjs).map(([k, v]) => [k, v.key])); }, lessonStart, get lesson() { return resident.lesson; }, get resState() { return resident.state; }, openLetter, tryWord, MAILBOX, get audio() { return { ctx: actx && actx.state, bgm: bgmMode, step: bgmStep, wave: waveG && waveG.gain.value }; }, waterSound, camClear: (...a) => camClear(...a), get chat() { return chat; }, tapChat, get can() { return can; }, testWater: () => { busy = 2.6; busyAnim = "Watering"; }, canLow: () => { canBox.setFromObject(canTilt); return canBox.min.y; } };
+window.__island = { updRes: (dt) => updateResident(dt), flowerObjs,  player, yururu, addCoins, doorWorld, switchTo, takeOut, ROOM, get coins() { return coins; }, get mode() { return mode; }, get owned() { return owned; }, get placed() { return Object.keys(placed); }, TREE, showTree, get carry() { return carry; }, footprint, canPlace, carryHit, get placedPos() { const r = {}; for (const k in placed) r[k] = [+placed[k].position.x.toFixed(2), +placed[k].position.z.toFixed(2), +placed[k].rotation.y.toFixed(2)]; return r; }, get save() { return save; }, groundY, grassM, sandM, colliders, islandHit, pickups, resident, EYEBAR, get seinuHead() { return seinuHead; }, get yHead() { return yururu.getObjectByName('mixamorigHead'); }, play, get save() { return save; }, get vn() { return vn; }, get goal() { return goal; }, muteTest: (v) => { if (v !== undefined) { muteStage = v; muteTag = null; } muteTrick(true); return muteState; }, get muteInfo() { return { muteState, muteStage, paused: muteTag && muteTag.paused, play: muteTag && muteTag.currentTime }; }, shopHit, ITEMS, SEEDS_N: () => save.seeds, doAct, tapVN, startChat, hNewDay, hToday, hNext, pickChat, ricoMode, dailyLines, hResTalk, incYesterday, fitBr, vnCap, bubCap, get hCam() { return hCam; }, occ: () => occluders.map((o) => [+o.x.toFixed(1), +o.z.toFixed(1), +o.a.toFixed(2), !!o.solid]), H_SPOTS, get hObjs() { return Object.fromEntries(Object.entries(hObjs).map(([k, v]) => [k, v.key])); }, lessonStart, get lesson() { return resident.lesson; }, get resState() { return resident.state; }, openLetter, tryWord, MAILBOX, get audio() { return { ctx: actx && actx.state, bgm: bgmMode, step: bgmStep, wave: waveG && waveG.gain.value }; }, waterSound, camClear: (...a) => camClear(...a), get chat() { return chat; }, tapChat, get can() { return can; }, testWater: () => { busy = 2.6; busyAnim = "Watering"; }, canLow: () => { canBox.setFromObject(canTilt); return canBox.min.y; } };
 </script>
 
 </body></html>
