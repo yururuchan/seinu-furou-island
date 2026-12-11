@@ -224,10 +224,10 @@ body.honban #chbtn,body.honban #gpick,body.honban #resagain,body.honban #ricobtn
 </div>
 
 <script>window.__HONBAN = true; window.__WORDS = {"1": ["a9d7739a72c7f69c5bb5859716fe37882fd8645354fecf93f269686edb84b0d4"], "2": ["c3d17a4f576acab18a3262f14de0f3e22a14163aac083509a8385fce7a9af4ab"], "3": ["1fece84353f4a32f2fd5437dbd9abd48acbc061a7889fa1403223da811a252ae"]};</script>
-<script src="shima_moke1.js?v=12102107"></script>
-<script src="shima_moke2.js?v=12102107"></script>
-<script src="shima_e.js?v=12102107"></script>
-<script src="shima_oto.js?v=12102107"></script>
+<script src="shima_moke1.js?v=12120143"></script>
+<script src="shima_moke2.js?v=12120143"></script>
+<script src="shima_e.js?v=12120143"></script>
+<script src="shima_oto.js?v=12120143"></script>
 <script>
 (function () {
   var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
@@ -249,7 +249,7 @@ window.addEventListener('load', function () { window.__pre = Object.keys(window.
 <div id="ricobtn"></div>
 <div id="portpick"></div>
 <div id="ricofx"></div>
-<div id="trial">お金のなる島 お試し版 12/10 21:07</div>
+<div id="trial">お金のなる島 お試し版 12/12 01:43</div>
 <div id="pop"></div>
 <div id="hint">矢印キー / WASD で歩く　Shiftで走る　Mで島全体　スマホは画面をなぞる</div>
 <div id="stick"><b></b></div>
@@ -2303,6 +2303,7 @@ function hNext() {
   if (!save.storm) { if ((save.logins || 1) >= 2) hStorm(); else if (hMany()) hNight(hStorm); return; }
   if (save.storm === 1) { hReplant(); return; }
   if (save.storm === 2) { save.storm = 3; save.stormDoneDay = hToday(); store(); talkScene(H_BACK, () => hDaily(true)); return; }
+  if (save.storm === 3 && save.aiAfter) { if (save.aiDay === hToday()) { if (!resident.id && save.resident) moveIn(save.resident); hAIAfter(); return; } delete save.aiAfter; store(); }
   if (save.storm === 3) { if (hAIDue()) hAIStart(); else if (hConceptDue()) hConcept(); else if (save.dailyDay === hToday() && hRicoDue()) ricoCall(); else if (save.dailyDay === hToday() && ricoBackDue()) ricoBackCall(); else hDaily(); }
 }
 const H_WIND = [{ who: "せいぬ", face: "seinu_kangae", text: "ゆうべは、すごい風だったなぁ…" }, { who: "せいぬ", text: "島のみんなは、大丈夫かな？<br>ちょっと<b>見てまわろう</b>。" }];
@@ -2577,6 +2578,14 @@ const H_AI_AFTER = (nm, id) => [
   { who: "せいぬ", text: "ぼくが寝てる間も、<br>コインがたまっていくんだ…！" },
   { text: "明日の朝は、AI社員さんが<b>報告</b>してくれるよ。<br>お楽しみに！" },
 ];
+
+let hAfterOn = false;
+function hAIAfter() {
+  if (hAfterOn) return;
+  if (vn.open || chat.open || busy > 0 || trans || mode !== "island") { setTimeout(() => hNext(), 1500); return; }
+  hAfterOn = true; hAIShower(); const id = resident.id || save.resident, nm = RESIDENTS[id];
+  setTimeout(() => talkScene(H_AI_AFTER(nm, id), () => { hAfterOn = false; delete save.aiAfter; store(); hConceptDue() ? hConcept() : hDaily(true); }), 1800);
+}
 function hAIShower(per = 2, value = 50) { for (const tr of hAliveTrees()) { const [x, z] = H_SPOTS[tr.p]; for (let i = 0; i < per; i++) setTimeout(() => { const a = Math.random() * 6.28, c = drop(x + Math.cos(a) * 1.6, z + Math.sin(a) * 1.6, "coin"); c.position.y += 2.4; c.userData.fall = true; c.userData.vy = 0; c.userData.value = value; }, i * 350 + tr.p * 200); } }
 let hAIOn = false;
 function hAIStart() {
@@ -3095,7 +3104,7 @@ function updateResident(dt) {
     if (resident.wait <= 0) {
       resident.splashed = false; resident.sounded = false; resident.state = "rest"; resident.wait = 3;
       if (resident.lesson === 1 || resident.lesson === 2) { const L = resident.lesson; resident.state = "watch"; lessonDone(L); }
-      else if (resident.first && HONBAN) { resident.first = false; save.aiDone = true; save.aiDay = hToday(); hAIOn = false; store(); setGoal(null); hAIShower(); const nm = RESIDENTS[resident.id]; setTimeout(() => talkScene(H_AI_AFTER(nm, resident.id), () => (hConceptDue() ? hConcept() : hDaily(true))), 1800); }
+      else if (resident.first && HONBAN) { resident.first = false; save.aiDone = true; save.aiDay = hToday(); save.aiAfter = true; hAIOn = false; store(); setGoal(null); hAIAfter(); }
       else if (resident.first) {
         resident.first = false; TREE.stage = 3; showTree(true); save.done[3] = true; store(); setGoal(null);
         const nm = RESIDENTS[resident.id]; setTimeout(() => talkScene(CH3_AFTER(nm, resident.id), () => setGoal({ text: "大きくなった木の<b>コインを拾おう</b>", until: 8 })), 1100);
