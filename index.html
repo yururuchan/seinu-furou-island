@@ -227,10 +227,10 @@ body.honban #chbtn,body.honban #gpick,body.honban #resagain,body.honban #ricobtn
 </div>
 
 <script>window.__HONBAN = true; window.__WORDS = {"1": ["a9d7739a72c7f69c5bb5859716fe37882fd8645354fecf93f269686edb84b0d4"], "2": ["c3d17a4f576acab18a3262f14de0f3e22a14163aac083509a8385fce7a9af4ab"], "3": ["1fece84353f4a32f2fd5437dbd9abd48acbc061a7889fa1403223da811a252ae"]};</script>
-<script src="shima_moke1.js?v=12210301"></script>
-<script src="shima_moke2.js?v=12210301"></script>
-<script src="shima_e.js?v=12210301"></script>
-<script src="shima_oto.js?v=12210301"></script>
+<script src="shima_moke1.js?v=12210333"></script>
+<script src="shima_moke2.js?v=12210333"></script>
+<script src="shima_e.js?v=12210333"></script>
+<script src="shima_oto.js?v=12210333"></script>
 <script>
 (function () {
   var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
@@ -252,7 +252,7 @@ window.addEventListener('load', function () { window.__pre = Object.keys(window.
 <div id="ricobtn"></div>
 <div id="portpick"></div>
 <div id="ricofx"></div>
-<div id="trial">お金のなる島 お試し版 12/21 03:01</div>
+<div id="trial">お金のなる島 お試し版 12/21 03:33</div>
 <div id="pop"></div>
 <div id="hint">矢印キー / WASD で歩く　Shiftで走る　Mで島全体　スマホは画面をなぞる</div>
 <div id="stick"><b></b></div>
@@ -1553,7 +1553,7 @@ const RICO_MORE = [
   [RR("1つの道しかないと、<br>合わなかったとき困るわね。"), RS("たしかに…"), RR("<b>いろんな副業を選べる場所</b>が<br>いいわよ。")],
   [RR("あなたの人生が<br><b>大きく変わる</b>かもしれない。"), RS("えっ、ぼくの！？"), RR("扉の前までは来ているわ。<br>開けるのは、<b>あなたよ</b>。")],
 ];
-const RICO_KOU_FROM = "2026-12-21";
+const RICO_KOU_FROM = "9999-12-31"; // 来ない(2026-12-21 ゆるる「リコさんの演出なしで」)。もとは "2026-12-21"
 const RICO_KOU = [
   RS("（あの後ろ姿は…）"), RR("…また会ったわね。"), RS("リコさん！"),
   RR("セミナー、<b>見えていたわ</b>。"), RR("あなたの種が、やっと<br><b>土にふれた</b>のね。"),
@@ -1911,7 +1911,7 @@ function openBag() {
   const rows = ITEMS.filter((it) => stock(it.kind) > 0).map((it) => `<div class="row"><span>${it.name} ×${stock(it.kind)}</span>` + (it.out && mode === "home" ? '<span style="color:#9a8a7a;font-size:13px">島に置こう</span>' : !it.out && mode === "island" ? '<span style="color:#9a8a7a;font-size:13px">家で置こう</span>' : `<button data-k="${it.kind}">出す</button>`) + "</div>");
   const dRows = mode === "home" ? decorRows() : [];
 
-  const tRow = (save.kouTicket ? '<h3>招待チケット</h3><div class="row"><span>構築会の招待チケット</span><button data-kou="1">見る</button></div><div style="height:14px"></div>' : "") + ticketRow();
+  const tRow = (hasTicket() ? '<h3>招待チケット</h3><div class="row"><span>構築会の招待チケット</span><button data-kou="1">見る</button></div><div style="height:14px"></div>' : "") + ticketRow();
 
   const sRows = SEEDS.filter((sd) => save.seeds && save.seeds[sd.key] > 0).map((sd) => `<div class="row"><span>${sd.name} ×${save.seeds[sd.key]}</span>` + (mode === "island" ? `<button data-s="${sd.key}">植える</button>` : '<span style="color:#9a8a7a;font-size:13px">島で植えよう</span>') + "</div>");
   
@@ -2200,7 +2200,9 @@ const WORD_FROM = { 1: "2000-01-01", 2: "2026-12-10", 3: "2026-12-15" };
 const WORD_AT = { 2: "2026-12-11T12:00:00" }, wordOpen = (n) => hToday() >= WORD_FROM[n] && (!WORD_AT[n] || hNow() >= new Date(WORD_AT[n]));
 const hLeft = () => [1, 2, 3].filter((n) => !hGot(n) && hWords()[n] && wordOpen(n)), hLetter = () => hLeft()[0] || 0;
 const kouOn = () => HONBAN && hToday() >= "2026-12-21";
-const hInviteDue = () => kouOn() && !save.kouTicket && !!save.three && (save.storm === 3 || (!save.storm && !save.stormed));
+const KOU_TICKET = false;
+const hasTicket = () => KOU_TICKET && !!save.kouTicket;
+const hInviteDue = () => KOU_TICKET && kouOn() && !save.kouTicket && !!save.three && (save.storm === 3 || (!save.storm && !save.stormed));
 const hMailNew = () => kouOn() ? hInviteDue() : !!hLetter();
 const hAny = () => [1, 2, 3].some(hGot), hMany = () => false;
 
@@ -2430,7 +2432,7 @@ const DAILY = {
   "2026-12-18": { ai: "セミナーは、<b>いよいよあした</b>！", aiK: "セミナーは、<b>いよいよ明日</b>です！", y: [hY("せいぬのセミナー、<br><b>めちゃくちゃすごい</b>らしいよ！"), hS("楽しみすぎて、ねむれないかも。")], visit: 1 },
   "2026-12-19": { ai: "今日は<b>21時から、セミナー</b>だよ！", aiK: "本日は<b>21時から、セミナー</b>です！", y: [hY("ついに今日だね！<br>島の木を育ててきた人には、<b>ぜったい役に立つ</b>話だよ。"), hS("ちゃんと、メモ用意しとこ。")] },
   "2026-12-20": { ai: "今日は<b>21時から、セミナー2日目</b>！<br>今日が<b>最後</b>だよ。", aiK: "本日は<b>21時から、セミナー2日目</b>です。<br>今日が<b>最後</b>ですよ。", y: [hY("昨日来られなかった人も、<b>今日がある</b>よ！"), hY("昨日来た人も、もう一度聞くと<br>気づくことがあるかも。")] },
-  "2026-12-21": { ai: "セミナーのあとから、<br><b>半不労所得オーダーメイド構築会</b>の<br>申し込みが来てるよ！", aiK: "セミナーのあとから、<br><b>半不労所得オーダーメイド構築会</b>の<br>お申し込みが来ています！", y: [hY("セミナーで話したことを、<br><b>あなたに合わせて</b>いっしょに作る会なの。"), hY("<b>人生が変わる</b>きっかけになるかも。")], visit: 1 },
+  "2026-12-21": { ai: "セミナーのあとから、<br><b>半不労所得オーダーメイド構築会</b>の<br>申し込みが来てるよ！", aiK: "セミナーのあとから、<br><b>半不労所得オーダーメイド構築会</b>の<br>お申し込みが来ています！", y: [hY("セミナーで話したことを、<br><b>あなたに合わせて</b>いっしょに作る会なの。"), hY("<b>人生が変わる</b>きっかけになるかも。")] },
   "2026-12-22": { ai: "構築会、<b>すごく人気</b>みたい！", aiK: "構築会、<b>すごく人気</b>のようです！", y: [hY("気になってるなら、<b>はやめに</b>申し込もう！")] },
   "2026-12-23": { ai: "構築会の申し込み、<b>どんどん来てる</b>よ。", aiK: "構築会のお申し込み、<b>どんどん来て</b>います。", y: [hY("<b>人生を変えるチャンス</b>って、<br>いつも来るわけじゃないもんね。")] },
   "2026-12-24": { ai: "今日も、構築会の申し込みが来てるよ。", aiK: "本日も、構築会のお申し込みが来ています。", y: [hY("迷ってるなら、<b>はやめに</b>話を聞いてみて！<br>聞くだけでも、ちがうから。")] },
@@ -2449,7 +2451,7 @@ function dailyLines(d, after) {
   
   const semDone = save.conceptDay === d && ["2026-12-19", "2026-12-20"].includes(d);
   if (e && !byVisitor && !semDone) out.push(...(e.w && hGot(e.w) && e.yDone ? e.yDone : e.y));
-  if (hInviteDue()) out.push(hY("そういえば、せいぬの<b>郵便受け</b>に<br>何か届いてたよ！"));
+  
   if (e && e.visit && typeof portWho === "function" && portWho() && PIER && visitOK(d)) out.push(hY("あ、桟橋に<b>だれか来てる</b>みたい！"));
 
   if (typeof ricoCardThere === "function" && ricoCardThere() && !save.ricoTold) out.push(hY("そういえば、桟橋に<br><b>忘れ物</b>があるみたいだよ。見てきてみて！"));
@@ -2543,7 +2545,7 @@ const Y_TALK = [
 
   { kou: 1, c: "daily", if: () => kouOn(), l: [hY("せいぬスクールには、<b>7つの㊙️手法</b>があるらしいよ…！", "yururu_naisho"), hS("7つ全部やらないとだめ？"), hY("ううん。<b>自分に合うもの</b>を選べばいいんだって。"), hS("どれが合うのか、わからないよ…"), hY("それを、<b>構築会</b>でいっしょに決めるんだよ！")] },
   { kou: 1, c: "daily", if: () => kouOn(), l: [hS("ぼくに合う<b>植える場所</b>って、どこなんだろう…"), hY("ひとりで考えると、迷っちゃうよね。"), hY("<b>構築会</b>なら、せいぬに合わせて、いっしょに考えてもらえるよ！")] },
-  { kou: 1, c: "daily", if: () => kouOn() && !!save.kouTicket, l: [hY("構築会の<b>招待チケット</b>、どうした？"), hS("大事にしまってあるよ！"), hY("しまってないで、<b>使って〜！</b>")] },
+  { kou: 1, c: "daily", if: () => kouOn() && hasTicket(), l: [hY("構築会の<b>招待チケット</b>、どうした？"), hS("大事にしまってあるよ！"), hY("しまってないで、<b>使って〜！</b>")] },
 ];
 
 const Y_CAT = (i) => i < 4 ? "school" : i < 8 ? "sabori" : i < 11 ? "ai" : i < 12 ? "school" : i < 40 ? "daily" : i < 46 ? "tips" : "jinkaku";
@@ -2898,7 +2900,7 @@ function hStart() {
     const DAY_NOTE = { "2026-12-04": "1回目ライブ・島を配る", "2026-12-05": "木が倒れる日(4日に始めた人)", "2026-12-06": "ほのんさん", "2026-12-07": "はなさん", "2026-12-08": "おしゃけちゃん", "2026-12-09": "ライブあした・しなもんさん",
       "2026-12-10": "2回目ライブ・合言葉2・もやしっこさん", "2026-12-11": "AI社員が来る", "2026-12-12": "セミナー予約・あおさん", "2026-12-13": "リコさんが来る", "2026-12-14": "あさひさん", "2026-12-15": "3回目ライブ・合言葉3・よっしーさん",
       "2026-12-16": "光る場所の仕かけ", "2026-12-17": "見てもらう券・しろひげちゃん", "2026-12-18": "セミナーあした・ゆうさん", "2026-12-19": "セミナー1日目・リコ", "2026-12-20": "セミナー2日目・リコ",
-      "2026-12-21": "リコ(構築会)", "2026-12-22": "構築会の案内", "2026-12-23": "構築会の案内", "2026-12-24": "構築会の案内", "2026-12-25": "構築会の案内・クリスマス" };
+      "2026-12-21": "アップデートのお知らせ・構築会", "2026-12-22": "構築会の案内", "2026-12-23": "構築会の案内", "2026-12-24": "構築会の案内", "2026-12-25": "構築会の案内・クリスマス" };
     { const sel = document.createElement("select"); sel.className = "kaku"; sel.style.top = "128px"; sel.style.appearance = "auto";
       
       let grp = sel; const G = (t) => { grp = document.createElement("optgroup"); grp.label = t; sel.appendChild(grp); };
@@ -2992,7 +2994,7 @@ const H_INVITE = [
 function hOpenLetter() {
   if (kouOn()) {
     if (hInviteDue()) { if (vn.open || chat.open || busy > 0 || trans || (goal && goal.act)) return; setGoal(null); talkScene(H_INVITE, () => { save.kouTicket = hToday(); store(); }); return; }
-    const has = !!save.kouTicket; lMsg.textContent = ""; lWord.value = "";
+    const has = hasTicket(); lMsg.textContent = ""; lWord.value = "";
     document.getElementById("lTitle").textContent = has ? "招待チケット" : "郵便受け"; lForm.style.display = "none";
     lBody.innerHTML = (has ? "<b>半不労所得オーダーメイド構築会</b>の<br>招待チケットだよ。<br>くわしくは、<b>公式LINE</b>を見てみてね！" : "新しい手紙は、まだ届いていないみたい。") + '<br><span class="from">ゆるるより</span>';
     letterEl.classList.add("on"); return; }
@@ -3137,7 +3139,7 @@ const upOK = () => HONBAN && !!save.aiDone && !!save.aiDay && save.aiDay < hToda
 const callTellDue = () => upOK() && !save.callTold;
 const nmS = (n) => /ちゃん$/.test(n) ? n : n + "さん";
 const CALL_TELL = [hY("せいぬ、聞いて！わたし、<b>アップデート</b>されたの！", "yururu_yorokobi"), hS("アップデート？"), hY("<b>島に友達を呼べる</b>ようになったんだ。わたしが電話して、来てもらうね"), hY("会えなかった人や、また会いたい人がいたら、わたしに<b>話しかけて</b>ね！"), hY("それと、<b>AI社員のチェンジ</b>もできるようになったよ。ほかの社員にも会いたくなったら、AI社員に話しかけてみてね"), hS("やったー！")];
-function callTell() { talkScene(CALL_TELL, () => { save.callTold = hToday(); store(); }); }
+function callTell() { talkScene(CALL_TELL, () => { save.callTold = hToday(); store(); if (hInviteDue()) setGoal({ text: "せいぬの家の<b>郵便受け</b>を見てみよう", at: [MAILBOX.x, MAILBOX.z], until: 20 }); }); }
 function callFriend() {
   const t = hToday(), here = portToday() === "rico" ? "リコさん" : VISIT_ON[t] && save.visitSeen === t ? nmS(VISITORS.find((v) => v.id === VISIT_ON[t]).name) : null;
   if (here) { startChat([hY("今日は<b>" + here + "</b>が港に来てるから、友達を呼ぶのはまた明日にしようね")]); return; }
