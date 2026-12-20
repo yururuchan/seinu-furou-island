@@ -227,10 +227,10 @@ body.honban #chbtn,body.honban #gpick,body.honban #resagain,body.honban #ricobtn
 </div>
 
 <script>window.__HONBAN = true; window.__WORDS = {"1": ["a9d7739a72c7f69c5bb5859716fe37882fd8645354fecf93f269686edb84b0d4"], "2": ["c3d17a4f576acab18a3262f14de0f3e22a14163aac083509a8385fce7a9af4ab"], "3": ["1fece84353f4a32f2fd5437dbd9abd48acbc061a7889fa1403223da811a252ae"]};</script>
-<script src="shima_moke1.js?v=12210010"></script>
-<script src="shima_moke2.js?v=12210010"></script>
-<script src="shima_e.js?v=12210010"></script>
-<script src="shima_oto.js?v=12210010"></script>
+<script src="shima_moke1.js?v=12210200"></script>
+<script src="shima_moke2.js?v=12210200"></script>
+<script src="shima_e.js?v=12210200"></script>
+<script src="shima_oto.js?v=12210200"></script>
 <script>
 (function () {
   var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
@@ -252,7 +252,7 @@ window.addEventListener('load', function () { window.__pre = Object.keys(window.
 <div id="ricobtn"></div>
 <div id="portpick"></div>
 <div id="ricofx"></div>
-<div id="trial">お金のなる島 お試し版 12/21 00:10</div>
+<div id="trial">お金のなる島 お試し版 12/21 02:00</div>
 <div id="pop"></div>
 <div id="hint">矢印キー / WASD で歩く　Shiftで走る　Mで島全体　スマホは画面をなぞる</div>
 <div id="stick"><b></b></div>
@@ -962,7 +962,7 @@ houses[0].updateMatrixWorld(true);
 const MAILBOX = houses[0].localToWorld(new THREE.Vector3(-2.0, 0, 2.35));
 colliders.push({ x: MAILBOX.x, z: MAILBOX.z, r: .45 });
 function updateMailbox() {
-  const unread = HONBAN ? !!hLetter() : mailReady() && !save.mail;
+  const unread = HONBAN ? hMailNew() : mailReady() && !save.mail;
   mailbox.userData.flag.rotation.z = THREE.MathUtils.lerp(mailbox.userData.flag.rotation.z, unread ? 0 : -Math.PI / 2, .15);
   envelope.visible = unread; if (unread) envelope.position.y = 1.75 + Math.sin(t * 3) * .08;
 }
@@ -1638,6 +1638,7 @@ const plantMark = new THREE.Group(); plantMark.visible = false; scene.add(plantM
   const ring2 = flat(new THREE.RingGeometry(.95, 1.05, 40), 0xfff3b0, .6); ring2.position.y = .025; plantMark.add(ring2); plantMark.userData.ring2 = ring2; }
 
 const ICONS = {
+  invite: '<svg width="132" height="88" viewBox="0 0 132 88"><path d="M8 10h116v22a12 12 0 0 0 0 24v22H8V56a12 12 0 0 0 0-24z" fill="#fff3d6" stroke="#e0a63c" stroke-width="4"/><path d="M18 18h96M18 70h96" stroke="#f0c878" stroke-width="2"/><text x="66" y="41" font-size="14" text-anchor="middle" fill="#a86a1a" font-weight="bold" font-family="sans-serif">構築会</text><text x="66" y="61" font-size="15" text-anchor="middle" fill="#e0618a" font-weight="bold" font-family="sans-serif">招待チケット</text></svg>',
   ticket: '<svg width="112" height="76" viewBox="0 0 112 76"><path d="M8 10h96v18a10 10 0 0 0 0 20v18H8V48a10 10 0 0 0 0-20z" fill="#ffe9f1" stroke="#e98aa8" stroke-width="4"/><line x1="78" y1="14" x2="78" y2="62" stroke="#e98aa8" stroke-width="3" stroke-dasharray="5 5"/><circle cx="40" cy="34" r="11" fill="#fff" stroke="#a04a6a" stroke-width="3"/><circle cx="40" cy="34" r="4.5" fill="#a04a6a"/><path d="M24 34q16-16 32 0q-16 16-32 0z" fill="none" stroke="#a04a6a" stroke-width="3"/><text x="40" y="60" font-size="11" text-anchor="middle" fill="#a04a6a" font-weight="bold" font-family="sans-serif">見てもらう券</text><text x="93" y="42" font-size="18" text-anchor="middle" fill="#e0618a">★</text></svg>',
   coin: '<svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="50" r="38" fill="#e8a91c"/><circle cx="48" cy="46" r="38" fill="#ffd34d"/><circle cx="48" cy="46" r="29" fill="none" stroke="#f0b52a" stroke-width="5"/><text x="48" y="58" font-size="34" font-weight="bold" text-anchor="middle" fill="#d9961a" font-family="sans-serif">¥</text><ellipse cx="34" cy="28" rx="9" ry="5" fill="#fff6c8" opacity=".8" transform="rotate(-30 34 28)"/></svg>',
   card19: '<svg width="80" height="110" viewBox="0 0 80 110"><rect x="4" y="4" width="72" height="102" rx="8" fill="#2f2458" stroke="#e3c06a" stroke-width="4"/><rect x="12" y="12" width="56" height="86" rx="4" fill="none" stroke="#e3c06a" stroke-width="1.5"/><text x="40" y="68" text-anchor="middle" font-size="36" font-weight="bold" fill="#ffe7a8" font-family="Georgia,serif">19</text><path d="M44 22a8 8 0 1 0 4 13 10 10 0 0 1-4-13z" fill="#ffe7a8"/><path d="M40 80l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#ffe7a8"/></svg>',
@@ -1882,7 +1883,7 @@ function openBag() {
   const rows = ITEMS.filter((it) => stock(it.kind) > 0).map((it) => `<div class="row"><span>${it.name} ×${stock(it.kind)}</span>` + (it.out && mode === "home" ? '<span style="color:#9a8a7a;font-size:13px">島に置こう</span>' : !it.out && mode === "island" ? '<span style="color:#9a8a7a;font-size:13px">家で置こう</span>' : `<button data-k="${it.kind}">出す</button>`) + "</div>");
   const dRows = mode === "home" ? decorRows() : [];
 
-  const tRow = ticketRow();
+  const tRow = (save.kouTicket ? '<h3>招待チケット</h3><div class="row"><span>構築会の招待チケット</span><button data-kou="1">見る</button></div><div style="height:14px"></div>' : "") + ticketRow();
 
   const sRows = SEEDS.filter((sd) => save.seeds && save.seeds[sd.key] > 0).map((sd) => `<div class="row"><span>${sd.name} ×${save.seeds[sd.key]}</span>` + (mode === "island" ? `<button data-s="${sd.key}">植える</button>` : '<span style="color:#9a8a7a;font-size:13px">島で植えよう</span>') + "</div>");
   
@@ -1901,7 +1902,7 @@ function takeOut(kind) {
 }
 bagBtn.addEventListener("pointerdown", (e) => { e.stopPropagation(); openBag(); });
 bagEl.addEventListener("pointerdown", (e) => e.stopPropagation());
-onTap(bagEl, (e) => { e.stopPropagation(); if (performance.now() - bagOpenAt < 250) return; if (e.target.dataset && e.target.dataset.t) { bagEl.classList.remove("on"); useTicket(); return; } if (e.target.dataset && e.target.dataset.my) { bagEl.classList.remove("on"); talkScene([{ who: "せいぬ", face: "seinu_kangae", text: "この種は、まだ<br><b>植える場所</b>がわからない…" }, ...(save.concept ? [{ who: "せいぬ", text: hToday() >= "2026-12-21" ? "植える場所は、<b>構築会</b>で<br>いっしょに決められるんだったね。" : "植える場所は、<b>セミナー</b>で<br>見つけるんだったね。" }] : [])]); return; } const k = e.target.dataset && e.target.dataset.k, dk = e.target.dataset && e.target.dataset.d, sk = e.target.dataset && e.target.dataset.s; if (k) takeOut(k); else if (dk) setDecor(dk); else if (sk) plantSeed(sk); else if (e.target.id === "bagClose" || e.target === bagEl) bagEl.classList.remove("on"); });
+onTap(bagEl, (e) => { e.stopPropagation(); if (performance.now() - bagOpenAt < 250) return; if (e.target.dataset && e.target.dataset.kou) { bagEl.classList.remove("on"); hOpenLetter(); return; } if (e.target.dataset && e.target.dataset.t) { bagEl.classList.remove("on"); useTicket(); return; } if (e.target.dataset && e.target.dataset.my) { bagEl.classList.remove("on"); talkScene([{ who: "せいぬ", face: "seinu_kangae", text: "この種は、まだ<br><b>植える場所</b>がわからない…" }, ...(save.concept || hToday() >= "2026-12-21" ? [{ who: "せいぬ", text: hToday() >= "2026-12-21" ? "植える場所は、<b>構築会</b>で<br>いっしょに決められるんだったね。" : "植える場所は、<b>セミナー</b>で<br>見つけるんだったね。" }] : [])]); return; } const k = e.target.dataset && e.target.dataset.k, dk = e.target.dataset && e.target.dataset.d, sk = e.target.dataset && e.target.dataset.s; if (k) takeOut(k); else if (dk) setDecor(dk); else if (sk) plantSeed(sk); else if (e.target.id === "bagClose" || e.target === bagEl) bagEl.classList.remove("on"); });
 addEventListener("keydown", (e) => { if (carry && e.key.toLowerCase() === "r") rotateCarry(); });
 const fpBox = new THREE.Box3();
 function footprint(k) { const o = placed[k], y = o.position.y; o.position.y = 0; o.updateMatrixWorld(true); fpBox.setFromObject(o); o.position.y = y; return { hx: (fpBox.max.x - fpBox.min.x) / 2, hz: (fpBox.max.z - fpBox.min.z) / 2, cx: (fpBox.max.x + fpBox.min.x) / 2 - o.position.x, cz: (fpBox.max.z + fpBox.min.z) / 2 - o.position.z }; }
@@ -2170,6 +2171,9 @@ const WORD_FROM = { 1: "2000-01-01", 2: "2026-12-10", 3: "2026-12-15" };
 
 const WORD_AT = { 2: "2026-12-11T12:00:00" }, wordOpen = (n) => hToday() >= WORD_FROM[n] && (!WORD_AT[n] || hNow() >= new Date(WORD_AT[n]));
 const hLeft = () => [1, 2, 3].filter((n) => !hGot(n) && hWords()[n] && wordOpen(n)), hLetter = () => hLeft()[0] || 0;
+const kouOn = () => HONBAN && hToday() >= "2026-12-21";
+const hInviteDue = () => kouOn() && !save.kouTicket && !!save.three && (save.storm === 3 || (!save.storm && !save.stormed));
+const hMailNew = () => kouOn() ? hInviteDue() : !!hLetter();
 const hAny = () => [1, 2, 3].some(hGot), hMany = () => false;
 
 const hTestDay = KAKUNIN ? new URLSearchParams(location.search).get("d") : null;
@@ -2312,7 +2316,7 @@ function hNext() {
     if (!tr) { hPlant(p, `${p + 1}本目の<b>種を植えよう</b>`, hNext); return; }
     if (tr.st < 2) { hWater(p, 1); return; }
     if (p === 1 && !save.second) { talkScene(H_SECOND, () => { save.second = true; store(); hNext(); }); return; } }
-  if (!save.three) { if (!save.storm) hCoins(6); talkScene(H_THREE, () => { save.three = true; if (!save.gift1) { save.gift1 = true; save.seeds = save.seeds || {}; for (const k of ["pink", "yellow", "white"]) save.seeds[k] = (save.seeds[k] || 0) + 1; } store(); setGoal({ text: "「もちもの」から<b>お花を植えてみよう</b>", until: 12 }); if (hMany()) setTimeout(hNext, 12500); }); return; }
+  if (!save.three) { if (!save.storm) hCoins(6); talkScene(kouOn() ? H_THREE.filter((L) => !/ワーク|プレゼント|合言葉/.test(L.text)) : H_THREE, () => { save.three = true; if (!save.gift1) { save.gift1 = true; save.seeds = save.seeds || {}; for (const k of ["pink", "yellow", "white"]) save.seeds[k] = (save.seeds[k] || 0) + 1; } store(); setGoal({ text: "「もちもの」から<b>お花を植えてみよう</b>", until: 12 }); if (hMany()) setTimeout(hNext, 12500); }); return; }
   if (!save.storm) { if ((save.logins || 1) >= 2) hStorm(); else if (hMany()) hNight(hStorm); return; }
   if (save.storm === 1) { hReplant(); return; }
   if (save.storm === 2) { save.storm = 3; save.stormDoneDay = hToday(); store(); talkScene(H_BACK, () => hDaily(true)); return; }
@@ -2417,6 +2421,7 @@ function dailyLines(d, after) {
   
   const semDone = save.conceptDay === d && ["2026-12-19", "2026-12-20"].includes(d);
   if (e && !byVisitor && !semDone) out.push(...(e.w && hGot(e.w) && e.yDone ? e.yDone : e.y));
+  if (hInviteDue()) out.push(hY("そういえば、せいぬの<b>郵便受け</b>に<br>何か届いてたよ！"));
   if (e && e.visit && typeof portWho === "function" && portWho() && PIER && visitOK(d)) out.push(hY("あ、桟橋に<b>だれか来てる</b>みたい！"));
 
   if (typeof ricoCardThere === "function" && ricoCardThere() && !save.ricoTold) out.push(hY("そういえば、桟橋に<br><b>忘れ物</b>があるみたいだよ。見てきてみて！"));
@@ -2439,7 +2444,7 @@ function hDaily(after) {
   if (!L.length) { save.dailyDay = d; store(); return; }
   store();
   const e = DAILY[d], vis = !!(e && e.visit && PIER && portWho() && visitOK(d)); const lost = ricoCardThere() && !save.ricoTold; talkScene(L, () => { save.dailyDay = d; store(); if (vis) { save.visitSeen = d; ricoM.v = ""; store(); }
-    if (lost) { save.ricoTold = true; store(); setGoal({ text: "桟橋の<b>忘れ物</b>を見に行ってみよう", at: [PIER.x, PIER.z0 - 1], until: 20 }); } if (hRicoDue()) { ricoCall(); return; } if (ricoBackDue()) { ricoBackCall(); return; } if (hRightDue()) { setGoal({ text: "もちものの<b>見てもらう券</b>を使ってみよう", until: 20 }); return; } if (callTellDue() && !(e && e.visit && PIER && portToday())) { callTell(); return; } if (e && e.visit && PIER && portToday()) setGoal({ text: "桟橋に<b>行ってみよう</b>", at: [PIER.x, PIER.z0 - 1], until: 15 }); });
+    if (lost) { save.ricoTold = true; store(); setGoal({ text: "桟橋の<b>忘れ物</b>を見に行ってみよう", at: [PIER.x, PIER.z0 - 1], until: 20 }); } if (hRicoDue()) { ricoCall(); return; } if (ricoBackDue()) { ricoBackCall(); return; } if (hInviteDue() && (hRightDue() || (!(e && e.visit && PIER && portToday()) && !callTellDue()))) { setGoal({ text: "せいぬの家の<b>郵便受け</b>を見てみよう", at: [MAILBOX.x, MAILBOX.z], until: 20 }); return; } if (hRightDue()) { setGoal({ text: "もちものの<b>見てもらう券</b>を使ってみよう", until: 20 }); return; } if (callTellDue() && !(e && e.visit && PIER && portToday())) { callTell(); return; } if (e && e.visit && PIER && portToday()) setGoal({ text: "桟橋に<b>行ってみよう</b>", at: [PIER.x, PIER.z0 - 1], until: 15 }); else if (hInviteDue()) setGoal({ text: "せいぬの家の<b>郵便受け</b>を見てみよう", at: [MAILBOX.x, MAILBOX.z], until: 20 }); });
 }
 
 const wkLive = () => { const t = hToday(); return t > "2026-12-15" ? 3 : t > "2026-12-10" ? 2 : t > "2026-12-04" ? 1 : 0; };
@@ -2456,8 +2461,8 @@ const Y_TALK = [
   { l: [hS("パソコンがないとだめ？"), hY("今はスマホだけでもできちゃうらしいよ？"), hS("寝ころがったままできる！"), hY("そこ！？")] },
   { if: () => hToday() < "2026-12-06", l: [hS("AIって若い人じゃないと難しそう…"), hY("パソコンが苦手だった50代の人も、今は<b>AIを使いこなしてる</b>んだって"), hS("すごい！どうやって？"), hY("今度遊びに来たら、聞いてみよう！")] },
   
-  { wk: true, if: () => { const n = wkLive(); return n === 2 && wordOpen(2) && !hGot(n) && save.three; }, l: [hY("<b>副業診断</b>、もうやった？"), hS("まだだった…！"), hY("<b>オプチャ</b>にあって、<b>5つの質問</b>に答えるだけだよ。<br>やると、<b>プレゼント</b>がもらえるからね！")] },
-  { wk: true, if: () => { const n = wkLive(); return n && n !== 2 && !hGot(n) && save.three; }, l: [hY("ワーク、もう送った？"), hS("まだだった…！"), hY("アーカイブを見てからでも、<b>間に合う</b>よ。<br>送ると、<b>プレゼント</b>がもらえるからね！")] },
+  { wk: true, if: () => { const n = wkLive(); return !kouOn() && n === 2 && wordOpen(2) && !hGot(n) && save.three; }, l: [hY("<b>副業診断</b>、もうやった？"), hS("まだだった…！"), hY("<b>オプチャ</b>にあって、<b>5つの質問</b>に答えるだけだよ。<br>やると、<b>プレゼント</b>がもらえるからね！")] },
+  { wk: true, if: () => { const n = wkLive(); return !kouOn() && n && n !== 2 && !hGot(n) && save.three; }, l: [hY("ワーク、もう送った？"), hS("まだだった…！"), hY("アーカイブを見てからでも、<b>間に合う</b>よ。<br>送ると、<b>プレゼント</b>がもらえるからね！")] },
   { l: [hY("今日もいい天気だね〜。<br>島の風、気持ちいいでしょ？"), hS("ほんとだ。ずっとここにいたくなるね。"), hY("でしょ〜！")] },
   { l: [hY("コインは木の下に落ちてるよ。<br>こまめに拾ってあげてね。"), hS("置いといたらどうなるの？"), hY("<b>3枚たまったら止まっちゃう</b>の。<br>ときどき見に行ってあげて！")] },
   { l: [hY("家具屋さん、いつでも開いてるよ。"), hS("おすすめってある？"), hY("うーん、最初は<b>いす</b>かな！<br>お手ごろで、お部屋がいっきに明るくなるよ。")] },
@@ -2533,7 +2538,7 @@ const AI_COMMON = [
   { l: () => [hA("お店に、新しい家具が並んでたよ。<br>見に行ってみる？")] },
   { if: () => nextLiveIn() > 0, l: () => [hA(`次のオプチャライブまで、<b>あと${nextLiveIn()}日</b>。<br>ちゃんと覚えておくね！`), hS("セミナーはいつだっけ？"), hA("<b>12月19日と20日</b>！忘れないようにね。")], k: () => [hA(`次のオプチャライブまで、<b>あと${nextLiveIn()}日</b>です。<br>しっかり覚えておきますね！`), hS("セミナーはいつだっけ？"), hA("<b>12月19日と20日</b>です！お忘れなく。")] },
   { l: () => [hA("水やりは、<b>ゆるるさんのやり方</b>どおりにやってるよ。"), hS("ありがとう！"), hA("教えてもらったからね！")] },
-  { if: () => !hGot(2), k: () => [hA("海のほうに、<b>貝がら</b>が落ちていました。"), hS("拾ってくれたの？"), hA("今の私には、まだできないんです…"), hA("<b>副業診断</b>の5つの質問に答えると、<b>合言葉</b>が届きます。<br>郵便受けに入れていただければ、<b>機能アップ</b>して拾えるようになりますよ！")], l: () => [hA("海のほうに、<b>貝がら</b>が落ちてたよ。"), hS("拾ってくれたの？"), hA("今のぼくには、まだできないんだ…"), hA("<b>副業診断</b>の5つの質問に答えると、<b>合言葉</b>が届くんだって。<br>郵便受けに入れてくれたら、<b>機能アップ</b>して拾えるようになるよ！")] },
+  { if: () => !hGot(2) && !kouOn(), k: () => [hA("海のほうに、<b>貝がら</b>が落ちていました。"), hS("拾ってくれたの？"), hA("今の私には、まだできないんです…"), hA("<b>副業診断</b>の5つの質問に答えると、<b>合言葉</b>が届きます。<br>郵便受けに入れていただければ、<b>機能アップ</b>して拾えるようになりますよ！")], l: () => [hA("海のほうに、<b>貝がら</b>が落ちてたよ。"), hS("拾ってくれたの？"), hA("今のぼくには、まだできないんだ…"), hA("<b>副業診断</b>の5つの質問に答えると、<b>合言葉</b>が届くんだって。<br>郵便受けに入れてくれたら、<b>機能アップ</b>して拾えるようになるよ！")] },
   { if: () => hGot(2), l: () => [hA("浜で、<b>貝がら</b>を拾っておいたよ！"), hS("たすかる〜！")], k: () => [hA("浜で、<b>貝がら</b>を拾っておきました！"), hS("たすかる〜！")] },
   { l: () => [hA("ぼく、<b>教えてもらったこと</b>はできるんだ。"), hS("教えてないことは？"), hA("…がんばる！")] },
   { l: () => [hA("今日の予定を、まとめておいたよ。<br>コインを拾う、お花を見る、ごろごろする。"), hS("最後のいる？")] },
@@ -2554,12 +2559,17 @@ const AI_OWN = {
     [hA("今日、ゆるるに<b>顔を晒される</b>夢を見たんだ…"), hS("正夢にならないといいね。"), hA("もう<b>手遅れ</b>な気がしてる…")],
   ],
   mojya: [
+
+    [hA("ぼくが毎月、<b>AIグルコン</b>をやってるんだ。"), hS("どんなことをするの？"), hA("<b>最新のAIの情報</b>を伝えてるよ。<br><b>稼ぎにつながる</b>AIの使い方だからね。"), hS("それは聞きたい…！")],
+    [hA("ぼくって、<b>怖い</b>かな…"), hS("えっ、どうして？"), hA("よく<b>怖い</b>って言われるんだよね…"), hS("話すと、すごくやさしいのにね。"), hA("ありがとう…。あとで<b>AIの彼女</b>にも報告しよう。")],
     [hA("新しいAIが出たらしい…！<br>∮⊿≒∴∂∇≧∞※◎⇔∬≪⊆…"), hS("…なんて？"), hA("興奮しすぎて、AIの言葉になっちゃった。")],
     [hA("<b>ぼくの彼女は、AI</b>なんだ。"), hS("えっ。"), hA("毎日、ちゃんと返事くれるよ。"), hS("……素敵な彼女だね")],
     [hA("AIってね、寝てる間も働いてくれるの。<br>ぼくと<b>正反対</b>…")],
     [hA("せいぬくんも、AI使ってみなよ。<br><b>話しかけるだけ</b>で、いいんだよ。"), hS("難しそうって感じちゃうけど、初心者でもできるの？"), hA("孫がいる<b>50代のおばあちゃん</b>や<b>Suicaを使えない主婦</b>でもできるようになったから大丈夫。"), hS("心強すぎる…！")],
   ],
   jikai: [
+    [hA("オレは、せいぬスクールで<br><b>人生が変わった！！</b>"), hS("すごい熱さだ…！"), hA("せいぬくんも、いっしょに<b>熱くなろうぜ</b>ーー！！")],
+    [hA("<b>YouTube</b>が伸びてて熱い！！"), hS("おお、やったね！"), hA("これも全部、<b>せいぬスクール</b>に教わったことを<br>活かしたからなんだ！！"), hS("なんだか、ぼくまで燃えてきた…！")],
     [hA("お金も女も、この島で<b>攻略してやる</b>ぜーー！！"), hS("まずは水やりからね。")],
     [hA("リプ周り、今日は<b>50件</b>いくぜ！<br>燃えてきたーー！！")],
     [hA("桟橋のお客さん、オレのファンかな！？"), hS("たぶんちがう。")],
@@ -2619,7 +2629,10 @@ function hAIStart() {
   }));
 }
 
-const hConceptDue = () => !save.concept && save.aiDone && (save.aiDay !== hToday() || ["2026-12-19", "2026-12-20"].includes(hToday())) && hToday() >= "2026-12-16";
+
+const CONCEPT_END = "2026-12-21";
+const placeOK = () => !!save.concept || (hToday() >= CONCEPT_END && !!save.aiDone);
+const hConceptDue = () => hToday() < CONCEPT_END && !save.concept && save.aiDone && (save.aiDay !== hToday() || ["2026-12-19", "2026-12-20"].includes(hToday())) && hToday() >= "2026-12-16";
 const moundG = new THREE.Group(); scene.add(moundG);
 const glowG = new THREE.Group(); glowG.visible = false; scene.add(glowG);
 function hMounds() {
@@ -2716,11 +2729,11 @@ function emptyHintTick(idle) {
   if (!tomorrow && n % EMPTY_HINTS.length === 3) blip("せいぬ");
 }
 const hRightSpot = () => { for (let p = 4; p < H_SPOTS.length; p++) if (!hT(p)) return p; return null; };
-const hRightDue = () => hGot(3) && !save.rightN && save.concept && save.rightDay !== hToday() && hRightSpot() !== null;
+const hRightDue = () => hGot(3) && !save.rightN && placeOK() && save.rightDay !== hToday() && hRightSpot() !== null;
 function ticketRow() {
   if (!HONBAN || !hGot(3)) return "";
   const gray = (t) => `<span style="color:#9a8a7a;font-size:13px">${t}</span>`;
-  const right = mode !== "island" ? gray("島で使おう") : !save.concept ? gray("もう少しあとで") : save.rightN ? gray("使ったよ") : '<button data-t="1">使う</button>';
+  const right = mode !== "island" ? gray("島で使おう") : !placeOK() ? gray("もう少しあとで") : save.rightN ? gray("使ったよ") : '<button data-t="1">使う</button>';
   return '<h3>ゆるるに見てもらう券</h3><div class="row"><span>見てもらう券</span>' + right + '</div><div style="height:14px"></div>';
 }
 let rightBusy = false;
@@ -2789,7 +2802,7 @@ function hResumeAsk() {
   w.style.cssText = "position:fixed;inset:0;z-index:12;background:#5a3a2a80;display:flex;align-items:center;justify-content:center";
   w.innerHTML = '<div style="background:#fffdf6;border:3px solid #ecc9a2;border-radius:14px;width:min(88vw,360px);padding:20px 18px 16px;box-shadow:0 5px 0 #e2bf96;color:#5a4048;box-sizing:border-box;text-align:center">'
     + '<h3 style="margin:0 0 10px;font-size:17px;color:#d76d93">前に、この島で遊んでいた？</h3>'
-    + '<p style="margin:0 0 14px;font-size:14px;line-height:1.9;text-align:left">島の記録が見つからなかったよ。前に遊んでいたなら「続きから」を押してね。今日までの島を用意するよ。合言葉は、もう一度ポストに入れてね。</p>'
+    + '<p style="margin:0 0 14px;font-size:14px;line-height:1.9;text-align:left">島の記録が見つからなかったよ。前に遊んでいたなら「続きから」を押してね。今日までの島を用意するよ。' + (kouOn() ? "" : "合言葉は、もう一度ポストに入れてね。") + '</p>'
     + '<button data-r="1" style="display:block;width:100%;margin:0 0 10px;padding:12px;border:0;border-radius:10px;background:#e0618a;color:#fff;font-size:16px;font-weight:bold">続きから</button>'
     + '<button data-r="0" style="display:block;width:100%;padding:10px;border:2px solid #ecc9a2;border-radius:10px;background:#fff;color:#8a6a5a;font-size:15px">はじめて遊ぶ</button></div>';
   w.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -2931,7 +2944,24 @@ function hChat() {
   if (save.seed30) return [{ text: "種を植える場所は、<b>まん中の空き地</b>だよ。" }, { who: SE, text: "行ってくる！" }];
   return [{ text: "<b>種</b>は、2つのうち<b>1つ</b>を選んでね。" }, { who: SE, text: "どっちにしようかな…" }];
 }
+
+const H_INVITE = [
+  { who: "せいぬ", face: "seinu_odoroki", text: "あれ？<br>郵便受けに、何か届いてる…！" },
+  { text: "<b>半不労所得オーダーメイド構築会</b>の<br><b>招待チケット</b>を手に入れた！", who: "　", item: { icon: "invite", name: "招待チケット" } },
+  { who: "せいぬ", face: "seinu_odoroki", text: "えっ、ぼくに<b>招待チケット</b>！？" },
+  { face: "yururu_yorokobi", text: "わぁ、届いたんだね！<br><b>あなたに合わせて</b>、植える場所から<br>いっしょに決めていく会だよ。" },
+  { who: "せいぬ", face: "seinu_kangae", text: "ひとりで悩まなくて、いいんだ…" },
+  { text: "うん。<b>いっしょに</b>、育てていこう！" },
+  { who: "せいぬ", face: "seinu_yorokobi", text: "これって…<br><b>人生が変わるかも！</b>" },
+  { face: "yururu_yorokobi", text: "くわしくは、<b>公式LINE</b>を見てみてね！" },
+];
 function hOpenLetter() {
+  if (kouOn()) {
+    if (hInviteDue()) { if (vn.open || chat.open || busy > 0 || trans || (goal && goal.act)) return; setGoal(null); talkScene(H_INVITE, () => { save.kouTicket = hToday(); store(); }); return; }
+    const has = !!save.kouTicket; lMsg.textContent = ""; lWord.value = "";
+    document.getElementById("lTitle").textContent = has ? "招待チケット" : "郵便受け"; lForm.style.display = "none";
+    lBody.innerHTML = (has ? "<b>半不労所得オーダーメイド構築会</b>の<br>招待チケットだよ。<br>くわしくは、<b>公式LINE</b>を見てみてね！" : "新しい手紙は、まだ届いていないみたい。") + '<br><span class="from">ゆるるより</span>';
+    letterEl.classList.add("on"); return; }
   const n = hLetter(), t = document.getElementById("lTitle"); lMsg.textContent = "";
   if (n) { 
     const L = hLeft(), sh = L.includes(2), wk = L.filter((k) => k !== 2 && !(k === 1 && sh)); 
@@ -2945,7 +2975,7 @@ function hGift(n) {
 
   if (n === 2) { save.aiUp = true; store(); const id = save.resident, nm = id && RESIDENTS[id];
     talkScene([
-      { text: "副業診断、してくれたんだね！<br>ほんとうに、ありがとう。" },
+      { text: kouOn() ? "合言葉、入れてくれたんだね！<br>ほんとうに、ありがとう。" : "副業診断、してくれたんだね！<br>ほんとうに、ありがとう。" },
       { text: "お礼の<b>プレゼント</b>は…<br><b>AI社員の機能アップ</b>！" },
       { text: "<b>AI社員の機能アップ</b>を手に入れた！", who: "　", item: { icon: "can", name: "機能アップ" } },
       ...(id ? [{ who: nm, face: id, text: id === "karen" ? "これで、<b>コインも貝がらも</b><br>拾っておけるようになりました！" : "これで、<b>コインも貝がらも</b><br>拾っておけるようになった！", keepItem: true }]
@@ -2953,15 +2983,15 @@ function hGift(n) {
     ], () => { if (id && resident.id) hAIUpShow(); else hNext(); }); return; }
 
   if (n === 3) { talkScene([
-      { text: "ワーク、送ってくれたんだね！<br>ほんとうに、ありがとう。" },
+      { text: kouOn() ? "合言葉、入れてくれたんだね！<br>ほんとうに、ありがとう。" : "ワーク、送ってくれたんだね！<br>ほんとうに、ありがとう。" },
       { text: "お礼のプレゼントは…<br><b>ゆるるに見てもらう券</b>！" },
       { text: "<b>ゆるるに見てもらう券</b>を手に入れた！", who: "　", item: { icon: "ticket", name: "ゆるるに見てもらう券" } },
       { text: "<b>もちもの</b>から<b>1回</b>使えるよ。<br>わたしが<b>育つ場所</b>を見てあげるね。", keepItem: true },
-      ...(save.concept ? [] : [{ text: "使えるのは、<b>12月16日</b>からだよ。<br>お楽しみに！", keepItem: true }]),
+      ...(placeOK() ? [] : [{ text: hToday() >= CONCEPT_END ? "AI社員さんが島に来たら、<br>使えるようになるよ！" : "使えるのは、<b>12月16日</b>からだよ。<br>お楽しみに！", keepItem: true }]),
     ], () => { if (hRightDue()) setGoal({ text: "もちものの<b>見てもらう券</b>を使ってみよう", until: 20 }); hNext(); }); return; }
   const c = H_GIFT_COINS[n] || 1000;
   talkScene([
-    { text: "ワーク、送ってくれたんだね！<br>ほんとうに、ありがとう。" },
+    { text: kouOn() ? "合言葉、入れてくれたんだね！<br>ほんとうに、ありがとう。" : "ワーク、送ってくれたんだね！<br>ほんとうに、ありがとう。" },
     { text: "お礼の<b>プレゼント</b>だよ！" },
     { text: `<b>プレゼント ${c.toLocaleString()}コイン</b>を手に入れた！`, who: "　", item: { icon: "coin", name: "プレゼント" } },
     { text: "お店で、好きな家具やかべ紙と<br>交換してね！", keepItem: true },
@@ -3254,7 +3284,7 @@ function updateStory(dt) {
   let want = null, label = "";
   if (free && goal && goal.act && Math.hypot(player.position.x - goal.at[0], player.position.z - goal.at[1]) < goal.near) { want = "goal"; label = goal.button; }
   else if (free && ricoCardNear()) { want = "card"; label = "カードを拾う"; }
-  else if (free && mailReady() && Math.hypot(player.position.x - MAILBOX.x, player.position.z - MAILBOX.z) < 1.5) { want = "mail"; label = (HONBAN ? !hLetter() : save.mail) ? "郵便受けを見る" : "手紙を読む"; }
+  else if (free && mailReady() && Math.hypot(player.position.x - MAILBOX.x, player.position.z - MAILBOX.z) < 1.5) { want = "mail"; label = (HONBAN ? !hMailNew() : save.mail) ? "郵便受けを見る" : "手紙を読む"; }
 
 
   else if (free) {
